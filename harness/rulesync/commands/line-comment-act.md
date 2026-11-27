@@ -1,6 +1,6 @@
 ---
 name: line-comment-act
-description: Act on the current batch of Zed line comments.
+description: Act on the current batch of miZed or Zed line comments.
 disable-model-invocation: true
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: line-comment-write
-description: Write review comments on source lines in Zed.
+description: Write review comments on source lines in miZed or Zed.
 disable-model-invocation: true
 ---
 
