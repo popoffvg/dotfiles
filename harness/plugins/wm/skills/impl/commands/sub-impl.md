@@ -6,6 +6,8 @@ Obeys the shared subcommand rules — see `code:ref-subcommand-rules.md`.
 
 **The first implementation of every increment (step 5.1) goes to a subagent.** Select the implementer agent and tier from the risk ruleset, with `background: true`, a new agent for each increment. This session never writes that first pass itself, however small the increment. **This session runs the increment loop and the review itself — never a fork.** A fork cannot start the selected implementer, so it cannot preserve this separation. The session keeps the work after it: the review fixes and the user corrections. **Name the checkout path in every delegation** — the one step 3 resolved. A background agent starts in the session cwd, so a `where: worktree` TODO whose prompt carries no path is implemented in the wrong tree.
 
+In Codex, launch each implementer with `fork_turns: "none"`.
+
 **Every approval happens in this session, not in the background agent** — a background agent cannot ask the user anything. Bring each diff the ruleset shows back here for approval.
 
 ## Steps

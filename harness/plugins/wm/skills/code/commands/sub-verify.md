@@ -1,14 +1,16 @@
 # code — verify (the audit)
 
-Adversarial spec **audit** before impl, in a separate read-only `spec-verifier` agent (no Write
-tool) that did not write the spec — it reads it as an outsider. Vocabulary: `wm:GLOSSARY.md`.
-Readiness criteria: `arch:ref-write.md`. TODO elements: `arch:sub-todo.md`.
+Run a Goldfish audit before implementation. Use `wm:GLOSSARY.md`, `arch:ref-write.md`, and `arch:sub-todo.md` for vocabulary, readiness, and TODO elements.
 
 Obeys the shared subcommand rules — see `ref-subcommand-rules.md`.
 
-## Execution — four phases
+## Execution
 
-Pass the real `<notes-dir>`.
+Resolve the absolute `<notes-dir>` and reviewer instruction paths. Use the host's fresh-context subagent mode for every reviewer. In Codex, use `fork_turns: "none"` or `fork_context: false`, according to the tool schema. In Claude, use a new `Agent` invocation. Give each reviewer its role, rubric, and evidence paths. Keep the existing role permissions.
+
+Exclude the parent transcript, private drafting rationale, and prior reviewer verdicts. Use the assigned evidence for all project context. Keep session history and memory out of the review.
+
+If the host cannot start isolated reviewers or a required review returns no result, name the reviewer and the reason in chat. Stop before you write `spec-verify.md` or change the spec status. Use the Phase 1b rule for a hypothesis checker that returns no verdict.
 
 ### Phase 0 — static gate (one call, no agent)
 
@@ -25,9 +27,17 @@ Take the remedy each finding names — never a raised budget, never a loosened c
 **A green line is evidence the check ran.** The script prints every check, passed or failed, so a
 missing id means a missing check rather than a clean corpus.
 
+### Comprehension pass
+
+Start one read-only reviewer at {medium}. Resolve the tier through the active harness effort ledger. Give it only the absolute path to `spec.md` and this task:
+
+> Read the spec as a new reader. In your own words, state the current problem, what changes for the user, and how a reader can tell the work is complete. Cite the spec heading for each claim. Mark any part you cannot explain as unclear. After the paraphrase, list each gap with the heading or line, the question the text leaves open, and the edit that would answer it. Use only the spec as evidence.
+
+Copy the paraphrase into `## Comprehension` even when it has no findings. Compare it with the written Description, Goal, and ledger. A gap is blocking when the text leaves the intended behavior, scope, or success criteria unclear. Record the passage and the required edit. Continue the audit to collect the other findings.
+
 ### Phase 1 — adversarial hunt (parallel agents)
 
-All pass → fan out **one `spec-verifier` per TODO** plus one cross-TODO agent, in a single message.
+After the comprehension pass, dispatch **one `spec-verifier` per TODO** and one cross-TODO agent.
 
 **Run every spec verifier and hypothesis checker at {medium}.** Resolve {medium} through the active harness effort ledger. Use each named agent's `harness-effort`, not the caller's model.
 
@@ -35,8 +45,8 @@ Per-TODO:
 ```
 Agent(subagent_type="wm:spec-verifier", prompt=
   "[VERIFY TODO-N] Hunt contradictions / missing-parts / edge-cases in the <notes-dir>/todos/TODO-N.md
-   + TODO-N.agent.md pair and TODO-N.test.md. Read only those three + the rules `~/.claude/scripts/wm-constraints.py
-   <notes-dir>/adr` prints + the pair's Files (source). Follow ${CLAUDE_PLUGIN_ROOT}/skills/code/commands/sub-verify.md
+   + TODO-N.agent.md pair and TODO-N.test.md. Use those files, the rules `~/.claude/scripts/wm-constraints.py
+   <notes-dir>/adr` prints, and the evidence the rubric calls for. Follow ${CLAUDE_PLUGIN_ROOT}/skills/code/commands/sub-verify.md
    § Mission and § What the script cannot judge — the countable checks already ran, so report none of them.
    Run the claim pass first, then the missed-change pass. Return the claim table, the hypothesis
    table, and your findings.")
@@ -51,8 +61,6 @@ Agent(subagent_type="wm:spec-verifier", prompt=
    Depends-on cycles. Follow ${CLAUDE_PLUGIN_ROOT}/skills/code/commands/sub-verify.md § Mission.
    Return the claim table with your findings.")
 ```
-
-The agents have no Write tool — they **return** findings. The caller merges returned findings, Phase 0 results, and the Phase 1b verdicts into the report and writes `<notes-dir>/spec-verify.md`.
 
 ### Phase 1b — verify every missed-change hypothesis (after Phase 1 returns)
 
@@ -251,6 +259,10 @@ Result: READY | NEEDS REVISION
 
 ## Summary
 - <1-3 bullets>
+
+## Comprehension
+- <the reviewer's paraphrase of the current problem, user-visible change, and success criteria>
+- <gap: spec heading or line, the open question, whether it blocks, and the required edit>
 
 ## Contradictions
 Claim pass: <N> claims extracted, <M> pairs checked.
