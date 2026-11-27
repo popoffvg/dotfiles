@@ -6,11 +6,12 @@ disable-model-invocation: true
 
 # repo-settings — bootstrap a repo's docs and Claude configuration
 
-Produces six artifacts in the target repo:
+Set up these artifacts in the target repo:
 
 | Artifact | Holds |
 |---|---|
 | `README.md` | What the repo is, how to run it, where to look next — for a human. |
+| Repo task configuration | The `quality-gate` task. |
 | `.claude/skills/deploy/SKILL.md` | The deploy procedure for this repo. |
 | `.claude/skills/adr/SKILL.md` | When and how to record a decision in `docs/adr/`, and how a superseded one moves to `docs/!archived/adr/`. |
 | `.claude/hooks/adr-session-end.sh` | `SessionEnd` hook that asks for an ADR when a session decided something and recorded nothing. |
@@ -27,7 +28,7 @@ Collect the facts the artifacts need. Read, do not guess.
 |---|---|
 | Purpose, one sentence | existing `README.md`, package manifest `description`, repo name |
 | Language, runtime, versions | `go.mod`, `package.json`, `pyproject.toml`, `.tool-versions`, `mise.toml` |
-| Build / test / lint commands | `Makefile`, `mise.toml`, `package.json` scripts, `justfile`, CI workflow steps |
+| Build / test / lint commands and quality gate | `Makefile`, `Taskfile.yml`, `mise.toml`, `.mise.toml`, package scripts, CI workflow steps |
 | Deploy target and mechanism | `.github/workflows/`, `Dockerfile`, `helm/`, `k8s/`, `terraform/`, `fly.toml`, release scripts |
 | Environments and their order | CI workflow `environment:` keys, branch protection, deploy script arguments |
 | Existing Claude configuration | `AGENTS.md`, `.claude/` |
@@ -39,6 +40,16 @@ Collect the facts the artifacts need. Read, do not guess.
 Ask the user one batched question set covering only the rows marked `unknown` and the facts no file can state: rollback procedure, approval gates, who is on call, secrets source.
 
 **Completion criterion**: no `unknown` row remains.
+
+## Set up the quality gate
+
+Keep the repo's existing `quality-gate` in Mise, Task, or Make. If none exists, use a Taskfile when Go is the repo's primary language. Use the Mise configuration for other repos.
+
+Use the commands from the survey to implement the checks in the shared Push rules. Use the repo's PR base convention or accept the base as an input.
+
+Run the command in the background. Inspect the task to confirm that each check's failure makes the gate fail.
+
+**Completion criterion**: the quality gate runs all required checks and reports a failure if any check fails.
 
 ## 3. Write README.md
 
@@ -92,7 +103,9 @@ Consult the `update-config` skill for the settings.json schema and permission sy
 
 Follow `references/agents-md.md`. This is the maintenance contract, not a repeat of the README.
 
-**Completion criterion**: `AGENTS.md` states the trigger for the deploy skill, the trigger for the adr skill, and the rule that both stay current when the underlying mechanism changes.
+Record the exact `quality-gate` command and how to select the PR base.
+
+**Completion criterion**: `AGENTS.md` gives a working gate command and its base convention. It states both skill triggers and when to update each skill.
 
 ## Revising an existing repo
 

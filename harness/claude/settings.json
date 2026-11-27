@@ -178,10 +178,6 @@
           {
             "type": "command",
             "command": "$HOME/.claude/hooks/block-branch-change.sh"
-          },
-          {
-            "type": "command",
-            "command": "$HOME/.claude/hooks/pre-push-gate.sh"
           }
         ]
       },

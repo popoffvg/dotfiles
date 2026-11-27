@@ -19,10 +19,10 @@ All code is yours.
 
 # Push
 
-- Before every push, run `~/.claude/scripts/pre-push-check.sh --base <PR base>` in the background. It runs the repo linter and `reviewrules` over the diff from the PR base to HEAD. The linter is the version the repo pins (for example `go tool golangci-lint`, `npx`, `mise run lint`), not a global binary. The `pre-push-gate.sh` hook blocks `git push` and `gs ... submit` until this check passes for the HEAD you push. This applies to subagents too.
-- Before every push, run the tests of the changed packages. After a merge-conflict resolution, run them before the push, not after CI fails.
-- If the local linter or tests cannot run, fix the call or tell the user. Do not push and leave lint to CI.
-- When a pre-push or pre-commit hook fails, fix the cause: the hook script, a missing or wrong tool version (install the pinned one), or the finding. Then push again with all hooks. Do not offer `--no-verify` as an option. Stop and ask only when the fix needs a credential, a login, or a force push.
+- Before every push or Git-Spice submit, run the repo's `quality-gate` command in the background. Use `mise r quality-gate`, `task quality-gate`, or `make quality-gate`, as specified in the repo's `AGENTS.md`. This applies to subagents too.
+- The quality gate must run the repo-pinned linter, `reviewrules` against the PR base, and tests that cover the changed packages. Review each `reviewrules` warning before the push.
+- After a merge-conflict resolution, run the quality gate again before you push.
+- Push only after the quality gate passes. If a check or hook fails, fix the cause and retry with all hooks active. If a check cannot run, fix the command or report the blocker. Ask only when the fix needs credentials, a login, or a force push.
 
 # Stacked branches
 

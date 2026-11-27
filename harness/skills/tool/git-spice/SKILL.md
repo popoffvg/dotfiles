@@ -47,14 +47,14 @@ Done when `gs log short` marks no branch as "needs restack".
 
 ## Step 4: Push and open the PRs
 
+Run the `quality-gate` command from the repo's `AGENTS.md` in the background. For a stack submit, run it on each branch with its PR base. Submit after all required runs pass.
+
 ```bash
 gs stack submit --fill      # push every branch, open or update one PR per branch
 gs branch submit --fill     # only the current branch
 ```
 
 `--fill` takes the PR title and body from the commits, so the command does not prompt. Each PR gets the branch below it as its base.
-
-Before a push, run `~/.claude/scripts/pre-push-check.sh --base <base branch>` and the tests of the changed packages, as the global AGENTS.md requires. For `gs stack submit`, run the check on each branch of the stack.
 
 Done when each branch shows a PR link in `gs log short`.
 
