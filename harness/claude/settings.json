@@ -373,6 +373,7 @@
     "pins@pins": true,
     "compact-ask@compact-ask": true,
     "supervoc-prompt-checks@supervoc": true,
+    "margincue@margincue": true,
     "dollar-skills@local-plugins": true,
     "modern-web-guidance@googlechrome": true,
     "pm-discover@pm-skills": true,
@@ -460,6 +461,12 @@
         "repo": "popoffvg/supervoc"
       },
       "autoUpdate": true
+    },
+    "margincue": {
+      "source": {
+        "source": "git",
+        "url": "https://github.com/popoffvg/margincue.git"
+      }
     }
   },
   "sandbox": {
