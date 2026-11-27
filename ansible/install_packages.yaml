@@ -76,6 +76,7 @@
       - cmake
       - elan-init
       - ollama
+      - sccache
       # git
       - lefthook
       - gitleaks
