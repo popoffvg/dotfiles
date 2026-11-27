@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -78,6 +79,22 @@ def read_tag(reply: str) -> str | None:
     return None
 
 
+def report_herdr_triage(state: str) -> None:
+    terminal = os.environ.get("HC_TERMINAL_ID")
+    if not terminal:
+        return
+    value = state if state in ("question", "wait") else ""
+    try:
+        subprocess.run(
+            ["hc", "label", terminal, f"zed.claude_triage={value}"],
+            stdout=subprocess.DEVNULL,
+            check=True,
+            timeout=2,
+        )
+    except (OSError, subprocess.SubprocessError) as error:
+        print(f"Could not report Claude triage to Herdr: {error}", file=sys.stderr)
+
+
 def main() -> int:
     try:
         hook_input = json.loads(sys.stdin.read() or "{}")
@@ -104,14 +121,18 @@ def main() -> int:
 
     if event == "SessionStart":
         write_state("untagged", transcript_path)
+        report_herdr_triage("untagged")
         return 0
 
     if event == "Stop":
         reply = hook_input.get("last_assistant_message") or last_reply(transcript_path)
-        write_state(read_tag(reply) or "untagged", transcript_path)
+        state = read_tag(reply) or "untagged"
+        write_state(state, transcript_path)
+        report_herdr_triage(state)
         return 0
 
     write_state("working", transcript_path)
+    report_herdr_triage("working")
     # The rule goes to every session: the harness-dev turn ledger reads the tag too.
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": RULE}}))
     return 0

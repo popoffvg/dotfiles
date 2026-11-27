@@ -44,6 +44,29 @@ class TurnTriageTests(unittest.TestCase):
                                     check=True, capture_output=True, text=True)
             self.assertEqual(json.loads(result.stdout), {'terminal': {'title': False}})
 
+    def test_claude_reports_and_clears_herdr_triage(self):
+        hook = ROOT / 'harness/claude/hooks/turn-triage.py'
+        with tempfile.TemporaryDirectory() as temporary:
+            command = Path(temporary) / 'hc'
+            command.write_text('#!/bin/sh\nprintf "%s\\n" "$@" >> "$HERDR_TRIAGE_TEST_LOG"\n')
+            command.chmod(0o755)
+            label_log = Path(temporary) / 'labels'
+            env = {**os.environ, 'PATH': temporary + ':' + os.environ['PATH'],
+                   'HC_TERMINAL_ID': 't1', 'CLAUDE_TURN_STATE': str(Path(temporary) / 'state'),
+                   'HERDR_TRIAGE_TEST_LOG': str(label_log)}
+            for event, reply, value in (
+                ('Stop', 'Choose an option.\ntriage: question', 'question'),
+                ('UserPromptSubmit', '', ''),
+                ('Stop', 'A tool still runs.\ntriage: wait', 'wait'),
+                ('Stop', 'Completed.\ntriage: done', ''),
+                ('SessionStart', '', ''),
+            ):
+                payload = {'hook_event_name': event, 'last_assistant_message': reply}
+                subprocess.run([str(hook)], env=env, input=json.dumps(payload),
+                               text=True, capture_output=True, check=True)
+                self.assertEqual(label_log.read_text().splitlines()[-3:],
+                                 ['label', 't1', 'zed.claude_triage=' + value])
+
 
 if __name__ == '__main__':
     unittest.main()
