@@ -26,8 +26,9 @@ job is the three steps below.
    ~/.claude/scripts/open-file.sh --wait <proposal path>
    ```
 
-   The operator edits the `**Answer:**` lines. `--wait` returns only in a herdr pane, and it does
-   not prove the edits are done — ask the operator to confirm before step 3.
+   The operator edits the `**Answer:**` lines. In miZed and in a herdr pane, `--wait` returns when the
+   tab or the editor closes. In Zed it returns after a save, and it does not prove the edits are
+   done — there, ask the operator to confirm before step 3.
    If the script prints the path instead of opening an editor, tell the operator the path and
    stop — they will run `/smart-commit apply` when ready.
 

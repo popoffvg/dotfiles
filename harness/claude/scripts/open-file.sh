@@ -4,6 +4,8 @@
 # picking an editor itself.
 #
 # Host, in order:
+#   miZed terminal (MIZED=1) → the `open_file` tool of the mized MCP server; a failed
+#                   call falls through to the Zed route.
 #   Zed terminal  → `zed --existing`, so the file lands in the window already open.
 #   herdr pane    → an editor in a split under the calling pane, zoomed to full width.
 #   anything else → print the path and open nothing; a TUI editor started from a
@@ -19,13 +21,15 @@ set -euo pipefail
 usage() {
 	cat >&2 <<'EOF'
 usage: open-file.sh [--wait] <file> [file...]
-       open-file.sh --host                   # print zed, herdr, or none
+       open-file.sh --host                   # print mized, zed, herdr, or none
 
   open-file.sh notes.md                 # open, return at once
   open-file.sh --wait answers.md        # block until the operator is done
 
---wait blocks until the operator is done: in a herdr pane, until the editor
-closes; in Zed, until a save followed by 3 s with no save.
+--wait blocks until the operator is done: in miZed, until the tab closes, and
+then focus goes to the agent panel; with many files, miZed opens the next file
+after the tab of the last one closes. In a herdr pane, until the editor closes.
+In Zed, until a save followed by 3 s with no save.
 
 Env: EDITOR picks the editor for the herdr pane (default: hx).
 EOF
@@ -37,11 +41,14 @@ wait_for_close=0
 [[ $# -ge 1 ]] || usage
 [[ $1 == --help || $1 == -h ]] && usage
 
+mized_mcp=$(dirname "${BASH_SOURCE[0]}")/mized-mcp.sh
+
+in_mized() { [[ ${MIZED:-} == 1 && -x $mized_mcp ]] && command -v jq >/dev/null; }
 in_zed() { [[ -n ${ZED_TERM:-} || ${TERM_PROGRAM:-} == zed ]] && command -v zed >/dev/null; }
 in_herdr() { [[ -n ${HERDR_PANE_ID:-} ]] && command -v herdr >/dev/null; }
 
 if [[ $1 == --host ]]; then
-	if in_zed; then echo zed; elif in_herdr; then echo herdr; else echo none; fi
+	if in_mized; then echo mized; elif in_zed; then echo zed; elif in_herdr; then echo herdr; else echo none; fi
 	exit 0
 fi
 
@@ -71,6 +78,39 @@ wait_for_save() {
 	printf 'no save after 2h: %s\n' "$*" >&2
 	return 1
 }
+
+absolute_path() { printf '%s/%s\n' "$(cd "$(dirname "$1")" && pwd)" "$(basename "$1")"; }
+
+# miZed refuses a call without workspace_id when many workspaces are open and none is in front.
+# Pick the workspace whose root holds the caller's directory, else the active one.
+mized_workspace_id() {
+	"$mized_mcp" call list_workspaces '{}' | jq --arg cwd "$PWD" '
+		([.workspaces[] | . as $w | .root_paths[] as $root
+			| select($cwd == $root or ($cwd | startswith($root + "/")))
+			| {id: $w.workspace_id, length: ($root | length)}]
+			| max_by(.length).id)
+		// ([.workspaces[] | select(.active)][0].workspace_id)'
+}
+
+open_in_mized() {
+	local file workspace_id wait_json=false
+	(( wait_for_close )) && wait_json=true
+	workspace_id=$(mized_workspace_id) || return 1
+	for file in "$@"; do
+		jq -cn --arg path "$(absolute_path "$file")" --argjson wait "$wait_json" --argjson workspace "$workspace_id" \
+			'{path: $path, focus_chat_on_close: $wait} + (if $workspace then {workspace_id: $workspace} else {} end)' \
+			| "$mized_mcp" call open_file - >/dev/null || return 1
+	done
+}
+
+if in_mized; then
+	# The mized socket is out of reach of a sandboxed caller, so a failed call tries Zed next.
+	if open_in_mized "$@"; then
+		print_paths "$@"
+		exit 0
+	fi
+	printf 'miZed did not take the file; trying the next host\n' >&2
+fi
 
 zed_failed=0
 if in_zed; then
@@ -119,6 +159,6 @@ fi
 print_paths "$@"
 # No host opened the file. With --wait the caller would otherwise read the file
 # back as if the operator had answered it.
-if (( wait_for_close )) && { in_zed || in_herdr; }; then
+if (( wait_for_close )) && { in_mized || in_zed || in_herdr; }; then
 	exit 3
 fi

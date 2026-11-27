@@ -1,5 +1,7 @@
 # Opening files for the operator
 
-**Never choose an editor inline — call `~/.claude/scripts/open-file.sh [--wait] <file>...`.** It routes to the host the session runs in: a Zed terminal opens the file in the window already on screen (`zed --existing`), a herdr pane opens `$EDITOR` in a zoomed split under the calling pane, and anywhere else it prints the path and opens nothing. A TUI editor started from a Bash call has no tty and dies with EAGAIN (os error 35), so the host has to decide.
+Use miZed MCP for editor requests when it can perform the requested action and the user leaves the editor unspecified. Load `agent-to-user` for file opens, drafts, line comments, and code excerpts. Apply this rule when a workflow names a shell opener. The terminal host and `MIZED` control the shell fallback only.
 
-**`--wait` blocks in a herdr pane only.** In a Zed terminal `zed --wait` returns after a few seconds while the tab stays open, so the call proves nothing about the operator. Never read a file back because `--wait` returned — ask the operator to confirm the edit is done, or watch the file's mtime. Never call `zed` without `--existing`: it opens a second window instead of using the one on screen.
+Use `~/.claude/scripts/open-file.sh [--wait] <file>...` for the shell fallback. The script routes to miZed, Zed, or herdr and prints the path when no editor applies. Run the script outside the sandbox if permitted so it can reach the editor. `open-file.sh --host` reports the shell route.
+
+In miZed and herdr, `--wait` returns when the tab or pane closes. In Zed, confirm that the user finished the edit before you read the file back. The Zed command can return while its tab stays open.
