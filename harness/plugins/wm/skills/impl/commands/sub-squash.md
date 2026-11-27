@@ -2,6 +2,8 @@
 
 Fold a fixup history into the commits it fixes, harvesting what the fixups taught. A TODO keeps one commit per `### Commit` section. Run by hand over the worktree branch an `impl` under `where: worktree` left behind (`arch:ref-write.md` § Where the work happens), and by `auto` after each TODO's gates clear; can run standalone on any branch with `--fixup` commits.
 
+Squash only the commits that no remote branch holds. A fixup of a pushed commit stays a commit of its own.
+
 The caller sets the scope: a worktree run squashes the whole branch, `auto` squashes only the fixups of the TODO the round just implemented, so each `### Commit` section of that TODO stays one commit.
 
 Obeys the shared subcommand rules — see `code:ref-subcommand-rules.md`.

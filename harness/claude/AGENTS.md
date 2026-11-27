@@ -22,6 +22,9 @@ All code is yours.
 - Before every push or Git-Spice submit, run the repo's `quality-gate` command in the background. Use `mise r quality-gate`, `task quality-gate`, or `make quality-gate`, as specified in the repo's `AGENTS.md`. This applies to subagents too.
 - The quality gate must run the repo-pinned linter, `reviewrules` against the PR base, and tests that cover the changed packages. Review each `reviewrules` warning before the push.
 - After a merge-conflict resolution, run the quality gate again before you push.
+- In a repo with `.changes/unreleased`, require a new `.yaml` entry in the PR diff. Allow an exception when the PR has the `skip-changelog` label.
+- Run `git merge-tree --write-tree <base> HEAD` before you rebase a PR branch to update its base. Rebase only if the command reports a conflict.
+- After the first push of a PR branch, add each fix as a new commit. Keep pushed commits intact so child branches do not need a restack.
 - Push only after the quality gate passes. If a check or hook fails, fix the cause and retry with all hooks active. If a check cannot run, fix the command or report the blocker. Ask only when the fix needs credentials, a login, or a force push.
 
 # Stacked branches
