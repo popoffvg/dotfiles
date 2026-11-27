@@ -53,6 +53,19 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def same_content(path, data):
+    current = path.read_bytes()
+    if current == data:
+        return True
+    # Claude Code rewrites settings.json and can reorder its keys.
+    if path.suffix != '.json':
+        return False
+    try:
+        return json.loads(current) == json.loads(data)
+    except ValueError:
+        return False
+
+
 def merge_settings(existing, managed):
     result = dict(existing)
     for key, value in managed.items():
@@ -298,7 +311,7 @@ class Installation:
                 if unchanged:
                     continue
                 # Already equals the desired content (e.g. a previous interrupted publish).
-            if path in self.files and path.is_file() and path.read_bytes() == self.files[path][0]:
+            if path in self.files and path.is_file() and same_content(path, self.files[path][0]):
                 continue
             if path in self.links and path.is_symlink() and path.resolve() == self.links[path].resolve():
                 continue
@@ -560,14 +573,25 @@ def build(home, stage):
     out = stage / 'maintenance-output'
     out.mkdir()
     run_rulesync(['generate', '--targets', 'codexcli', '--features', 'hooks', '--input-roots', str(hooks), '--output-roots', str(out)], stage)
-    # Seed shared hook configuration so Rulesync preserves third-party registrations.
+    pins_source = HERE / 'codex/session_pins.py'
+    pins_runner = Path('.codex/harness/session_pins.py')
+    install.add(pins_runner, pins_source.read_bytes(), pins_source)
     # config.toml belongs to Codex and is deliberately not published by this task.
     existing_hooks = home / '.codex/hooks.json'
-    if existing_hooks.is_file():
-        (out / '.codex').mkdir(parents=True, exist_ok=True)
-        shutil.copy2(existing_hooks, out / '.codex/hooks.json')
-        run_rulesync(['generate', '--targets', 'codexcli', '--features', 'hooks', '--input-roots', str(hooks), '--output-roots', str(out)], stage)
-    install.add(Path('.codex/hooks.json'), (out / '.codex/hooks.json').read_bytes(), HERE / 'guard.py')
+    generated_hooks = out / '.codex/hooks.json'
+    data = json.loads(existing_hooks.read_text()) if existing_hooks.is_file() else {}
+    events = data.setdefault('hooks', {})
+    rows = events.get('PreToolUse', [])
+    retired = {'matcher': 'Bash', 'hooks': [{'type': 'command', 'command': 'rtk hook codex'}]}
+    rows[:] = [row for row in rows if row != retired]
+    groups_by_event = json.loads(generated_hooks.read_text())['hooks']
+    pins_group = {'hooks': [{'type': 'command', 'command': shlex.join(['python3', str(home / pins_runner)]), 'timeout': 5}]}
+    for event in ('UserPromptSubmit', 'Stop'):
+        groups_by_event.setdefault(event, []).append(pins_group)
+    for event, groups in groups_by_event.items():
+        rows = events.setdefault(event, [])
+        rows.extend(group for group in groups if group not in rows)
+    install.add(Path('.codex/hooks.json'), json.dumps(data).encode(), HERE / 'guard.py')
     install.shared.add(home / '.codex/hooks.json')
     install.add(Path('.pi/agent/extensions/harness-source-guard.ts'), (HERE / 'pi-guard.ts').read_bytes().replace(b'__GUARD__', str(home / '.pi/agent/harness/guard.py').encode()).replace(b'__HOME__', str(home).encode()), HERE / 'pi-guard.ts')
 
@@ -669,20 +693,7 @@ def build(home, stage):
     install.add(Path('.claude/CLAUDE.md'), b'@AGENTS.md\n', ROOT / 'harness/claude/AGENTS.md')
     install_effort_routes(install, home, effort_routes)
     install_wm_hooks(install, home)
-    merge_rtk_hook(install, home)
     return install
-
-
-def merge_rtk_hook(install, home):
-    source = HERE / 'codex/rtk-hook.json'
-    relative = Path('.codex/hooks.json')
-    destination = home / relative
-    data = json.loads(install.files[destination][0])
-    for event, groups in json.loads(source.read_text()).items():
-        rows = data.setdefault('hooks', {}).setdefault(event, [])
-        rows[:] = [row for row in rows if row not in groups] + groups
-    install.files.pop(destination)
-    install.add(relative, (json.dumps(data, indent=2) + '\n').encode(), source)
 
 
 def install_wm_hooks(install, home):

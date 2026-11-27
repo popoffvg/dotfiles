@@ -18,9 +18,7 @@ CWD=$(printf '%s' "$INPUT" | jq -r '.cwd // empty')
 [ -z "$CMD" ] && exit 0
 [ -n "$CWD" ] && cd "$CWD" 2>/dev/null
 
-# Drop a leading `rtk ` wrapper, env assignments, and command prefixes.
-STRIPPED="${CMD#rtk }"
-STRIPPED=$(printf '%s' "$STRIPPED" | sed -E 's/^[[:space:]]*(env|sudo|command|builtin|exec|nohup)[[:space:]]+//')
+STRIPPED=$(printf '%s' "$CMD" | sed -E 's/^[[:space:]]*(env|sudo|command|builtin|exec|nohup)[[:space:]]+//')
 STRIPPED=$(printf '%s' "$STRIPPED" | sed -E 's/^[[:space:]]*[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+//')
 
 read -r -a ARGV <<<"$STRIPPED"

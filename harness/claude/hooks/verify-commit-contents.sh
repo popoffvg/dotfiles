@@ -17,8 +17,6 @@ CWD=$(printf '%s' "$INPUT" | jq -r '.cwd // empty')
 [ -z "$CMD" ] && exit 0
 [ -n "$CWD" ] && cd "$CWD" 2>/dev/null
 
-STRIPPED="${CMD#rtk }"
-
 emit() {
   jq -n --arg msg "$1" '{
     "hookSpecificOutput": {
@@ -30,11 +28,11 @@ emit() {
 }
 
 # --- jj file track: did the path actually become tracked? --------------------
-if printf '%s' "$STRIPPED" | grep -qE '(^|[[:space:];&|])jj[[:space:]]+file[[:space:]]+track'; then
-  if printf '%s' "$STRIPPED" | grep -q -- '--include-ignored'; then exit 0; fi
+if printf '%s' "$CMD" | grep -qE '(^|[[:space:];&|])jj[[:space:]]+file[[:space:]]+track'; then
+  if printf '%s' "$CMD" | grep -q -- '--include-ignored'; then exit 0; fi
   tracked=$(jj file list 2>/dev/null)
   missing=""
-  for arg in $(printf '%s' "$STRIPPED" | sed -E 's/.*file[[:space:]]+track[[:space:]]+//'); do
+  for arg in $(printf '%s' "$CMD" | sed -E 's/.*file[[:space:]]+track[[:space:]]+//'); do
     case "$arg" in -*) continue ;; esac
     printf '%s\n' "$tracked" | grep -qxF "$arg" || missing+="  $arg"$'\n'
   done
@@ -50,10 +48,10 @@ ignore rule loses every file added since it started matching."
 fi
 
 # --- a commit: show what it contains, not what it claims ---------------------
-if printf '%s' "$STRIPPED" | grep -qE '(^|[[:space:];&|])jj[[:space:]]+(commit|ci)([[:space:]]|$)'; then
+if printf '%s' "$CMD" | grep -qE '(^|[[:space:];&|])jj[[:space:]]+(commit|ci)([[:space:]]|$)'; then
   stat=$(jj diff -r @- --stat 2>/dev/null)
   label="jj diff -r @- --stat"
-elif printf '%s' "$STRIPPED" | grep -qE '(^|[[:space:];&|])git[[:space:]]+commit([[:space:]]|$)'; then
+elif printf '%s' "$CMD" | grep -qE '(^|[[:space:];&|])git[[:space:]]+commit([[:space:]]|$)'; then
   stat=$(git show --stat --format='%h %s' HEAD 2>/dev/null)
   label="git show --stat HEAD"
 else

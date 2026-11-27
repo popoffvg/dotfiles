@@ -164,11 +164,6 @@ depends = ["harness:sync"]
 description = "Deploy WM with the public Codex aliases"
 depends = ["harness:sync"]
 
-[tasks."harness:codex:rtk"]
-description = "Deploy the Codex RTK hook and enable SQLite recall"
-depends = ["harness:sync"]
-run = "rtk config recall sqlite"
-
 [tasks."harness:amp:publish-skills"]
 description = "Publish named skills to your personal Amp Skills repository"
 run = 'bash "{{config_root}}/harness/scripts/publish-amp-skills.sh"'

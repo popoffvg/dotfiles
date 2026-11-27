@@ -62,6 +62,10 @@ Claude retains its native WM hooks. Codex, Pi, OpenCode, and Cursor use native a
 
 Codex hooks require review and trust through `/hooks`. Pi uses an extension. OpenCode uses its native server plugin. Cursor uses user-level command hooks. Cursor cannot inject prompt or compaction hook output as model context; its session hook supplies the initial context. OpenCode maps successful execution completion to Stop and archive or deletion to SessionEnd. Neither mapping is an operating-system sandbox.
 
+## Codex session pins
+
+After sync, review the two `session_pins.py` hooks in `/hooks`. Codex saves web links and Markdown links to absolute file paths from prompts and final replies. Type `pins` to show the current session's links in chat. Codex ranks the list for the current task. The list persists when you resume the session.
+
 `AGENTS.md` is canonical in the source harness. Deployment generates Claude compatibility imports. `/code new` creates the project workflow entry and notes guides through [wm-agents.py](../plugins/wm/bin/wm-agents.py). Existing instructions remain intact.
 
 Line-comment uses `$line-comment-<operation>` in Codex and
@@ -69,10 +73,6 @@ Line-comment uses `$line-comment-<operation>` in Codex and
 command procedures; they do not migrate Claude hooks or run the commands during sync.
 
 ## Ownership and verification
-
-Run `mise run harness:codex:rtk` to deploy the Codex RTK hook and enable SQLite recall in the RTK user configuration. Use RTK 1.2.0 or later. Restart Codex and trust `rtk hook codex` in `/hooks`. [RTK hook](https://github.com/rtk-ai/rtk/blob/v1.2.0/hooks/codex/README.md) · [Codex hook trust](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)
-
-If Codex cannot write the SQLite databases, add the RTK data directory to the existing workspace-write roots in your local Codex settings. [RTK sandbox configuration](https://github.com/rtk-ai/rtk/blob/v1.2.0/hooks/codex/README.md#history-in-workspace-write-sandboxes)
 
 `harness/installed.json` under each runtime maps installed files to repository
 sources and hashes. Deployment replaces known Stow links by replacing the link

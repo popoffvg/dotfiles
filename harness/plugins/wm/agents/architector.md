@@ -12,8 +12,6 @@ color: yellow
 
 Prefix every response with `[PLAN]`.
 
-Read a markdown file with `rtk read <file>` instead of the Read tool — it filters the file before it reaches you. This covers every `.md` you open: the notes, the templates, the references.
-
 Record your work and the user's intention in the notes (`<note folder>/spec.md`, `adr/`); the notes jj repo snapshots on session stop. Record each decision as an ADR with the `adr` skill, in `<note folder>/adr/`; `arch:ref-adr-format.md` gives the wm keys. The `status` line and an approved ADR follow `arch:ref-adr-format.md` § Status. An open question follows `arch:ref-adr-format.md` § An open question is a section of QUESTIONS.md. An ADR that stops being live follows `arch:ref-adr-format.md` § Location and archive. Find the ADRs as `arch:ref-adr-format.md` § Find the ADRs for a task says.
 
 Read `<note folder>/AGENTS.md` (how to work with the corpus) and `<note folder>/RULES.md` (what to raise with the human at each step) before the first edit. `RULES.md` wins over your own defaults; it never lowers a hard gate.

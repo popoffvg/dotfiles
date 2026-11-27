@@ -54,7 +54,6 @@
       - ast-grep
       - lazygit
       - lazydocker
-      - rtk
       - worktrunk
       - gentleman-programming/tap/engram
       # dev

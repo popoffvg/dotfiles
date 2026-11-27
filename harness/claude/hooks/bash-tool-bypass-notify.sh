@@ -19,26 +19,23 @@ if [ -z "$CMD" ]; then
   exit 0
 fi
 
-# Strip leading `rtk ` wrapper if present (rtk-rewrite hook prepends it).
-STRIPPED="${CMD#rtk }"
-
 reasons=()
 
 # --- in-place edits ---------------------------------------------------------
-if [[ "$STRIPPED" =~ (^|[[:space:];&|])sed[[:space:]]+[^|]*-i([[:space:]]|$) ]]; then
+if [[ "$CMD" =~ (^|[[:space:];&|])sed[[:space:]]+[^|]*-i([[:space:]]|$) ]]; then
   reasons+=("\`sed -i\` edits files in place — use the **Edit** tool instead.")
 fi
-if [[ "$STRIPPED" =~ (^|[[:space:];&|])awk[[:space:]]+[^|]*-i[[:space:]]+inplace ]]; then
+if [[ "$CMD" =~ (^|[[:space:];&|])awk[[:space:]]+[^|]*-i[[:space:]]+inplace ]]; then
   reasons+=("\`awk -i inplace\` edits files in place — use the **Edit** tool instead.")
 fi
-if [[ "$STRIPPED" =~ (^|[[:space:];&|])perl[[:space:]]+[^|]*-i([[:space:]]|$) ]]; then
+if [[ "$CMD" =~ (^|[[:space:];&|])perl[[:space:]]+[^|]*-i([[:space:]]|$) ]]; then
   reasons+=("\`perl -i\` edits files in place — use the **Edit** tool instead.")
 fi
 
 # --- writing whole files via redirect ---------------------------------------
 # echo/printf with > or >> to a file path (not /dev/*)
 re_write='(^|[[:space:];&|])(echo|printf)[[:space:]][^|]*>[[:space:]]*[^[:space:]&|]+'
-if [[ "$STRIPPED" =~ $re_write ]]; then
+if [[ "$CMD" =~ $re_write ]]; then
   match="${BASH_REMATCH[0]}"
   if [[ ! "$match" =~ /dev/(null|stderr|stdout|tty) ]]; then
     reasons+=("Writing file content via \`echo/printf > file\` — use the **Write** tool (or **Edit** for partial changes).")
@@ -46,18 +43,18 @@ if [[ "$STRIPPED" =~ $re_write ]]; then
 fi
 re_heredoc='cat[[:space:]]*<<-?[\"'"'"']?[A-Za-z_]+'
 re_redir='>[[:space:]]*[^[:space:]&|]+'
-if [[ "$STRIPPED" =~ $re_heredoc ]] && [[ "$STRIPPED" =~ $re_redir ]]; then
+if [[ "$CMD" =~ $re_heredoc ]] && [[ "$CMD" =~ $re_redir ]]; then
   reasons+=("Heredoc (\`cat <<EOF > file\`) — use the **Write** tool instead.")
 fi
 
 # --- reading whole files (only when bash is the sole consumer) --------------
-if [[ "$STRIPPED" != *"|"* ]] && [[ "$STRIPPED" != *">"* ]]; then
+if [[ "$CMD" != *"|"* ]] && [[ "$CMD" != *">"* ]]; then
   re_cat='^[[:space:]]*cat[[:space:]]+[^-][^[:space:]]*'
-  if [[ "$STRIPPED" =~ $re_cat ]]; then
+  if [[ "$CMD" =~ $re_cat ]]; then
     reasons+=("\`cat <file>\` to inspect contents — use the **Read** tool.")
   fi
   re_headtail='^[[:space:]]*(head|tail)[[:space:]]+(-n[[:space:]]*[0-9]+[[:space:]]+)?[^-][^[:space:]]*[[:space:]]*$'
-  if [[ "$STRIPPED" =~ $re_headtail ]]; then
+  if [[ "$CMD" =~ $re_headtail ]]; then
     reasons+=("\`head/tail <file>\` — use the **Read** tool with \`offset\`/\`limit\`.")
   fi
 fi

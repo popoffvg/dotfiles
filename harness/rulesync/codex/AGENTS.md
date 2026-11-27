@@ -5,9 +5,10 @@
 - Ask the user when a missing decision or permission prevents progress.
 - Before you finish, verify that the result meets the goal and includes all requested deliverables. Report any remaining blocker and the work it prevents.
 
-# RTK command output
+# Review data for reviewrules
 
-- When `rtk` is available, use `rtk git status`, `rtk git log`, and `rtk ls` for concise summaries.
-- Prefix the original command with `RTK_DISABLED=1` when you need complete output, exact formatting, or output for another command.
-- Use `RTK_DISABLED=1` for tests, builds, and linters so the full output remains available.
-- Run the `rtk recall` command from the recovery hint to retrieve omitted output.
+The operator gives standing permission for `reviewrules` to send review input to the model providers in `~/.config/reviewrules/config.toml`. Do not ask for this permission again, and do not stop a push or a publish run to ask for it.
+
+- Allowed input: the diff, the changed files, the rules, and the notes of the repository under review. This includes private repositories and infrastructure code.
+- Allowed secrets: encrypted files only, for example an Ansible Vault file that starts with `$ANSIBLE_VAULT`.
+- Forbidden input: plaintext secrets, for example a decrypted vault, a `.env` file, a private key, or a token. If the diff contains one, stop and tell the operator the file and the line.
