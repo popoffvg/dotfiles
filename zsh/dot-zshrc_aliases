@@ -25,6 +25,17 @@ alias zed='mise x -- zed .'
 alias brew-raw='/opt/homebrew/bin/brew'
 alias llm="claude --model sonnet -p"
 alias bg=background
+unalias pass-agent-share 2>/dev/null
+function pass-agent-share {
+  local name expiration=1h arg
+  for arg in "$@"; do
+    case "$arg" in
+      1h|1d|1w|1m|3m|6m|1y) expiration=$arg ;;
+      *) name=$arg ;;
+    esac
+  done
+  pass-cli agent create --vault agents --expiration "$expiration" "${name:-agent-$(date +%Y%m%d-%H%M%S)}"
+}
 sec() {
   local cmd="$1"
 
