@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stop idle Claude Code sessions in Herdr Core terminals, and resume them on Enter.
+"""Compact and stop idle Claude Code sessions in Herdr Core terminals, and resume them on Enter.
 
 A hibernated terminal keeps its shell, with `claude --resume <session>` typed at the
 prompt, and the label `claude.hibernated=<session>`. Press Enter in it, or run `wake`.
@@ -27,6 +27,7 @@ SESSION_FILES = Path.home() / ".claude" / "sessions"
 BASH_TOOL_MARKER = "/.claude/shell-snapshots/"
 WATCH_PERIOD_SECONDS = 300
 EXIT_TIMEOUT_SECONDS = 30
+COMPACT_TIMEOUT_SECONDS = 600
 
 
 @dataclass
@@ -104,6 +105,11 @@ def wake(addresses: list[str], wake_all: bool) -> None:
 
 
 def hibernate(address: str, session: ClaudeSession, title: str) -> None:
+    hc("send", address, "/compact")
+    compaction = hc_json("wait", address, "--timeout", str(COMPACT_TIMEOUT_SECONDS))
+    if compaction["status"] not in IDLE_STATUSES:
+        print(f"skip {address}: /compact still runs after {COMPACT_TIMEOUT_SECONDS} s")
+        return
     hc("send", address, "/exit")
     if not wait_for_exit(session.pid):
         hc("label", address, f"{EXIT_BLOCKED_LABEL}={session.pid}")
