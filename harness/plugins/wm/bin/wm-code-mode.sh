@@ -5,10 +5,8 @@
 #   - SessionStart hook      -> `check`  (bin/code-mode-session.sh, via $CLAUDE_PLUGIN_ROOT)
 #   - user statusline        -> `status` (~/.claude/statusline-command.sh, via repo path)
 #
-# Model: invoking `/code` records the current branch name as the code-mode
-# "slug" in <repo>/.notes/code-mode. Code mode is ENABLED whenever the current
-# branch name CONTAINS that slug (substring) — so it stays on across the branch
-# and any descendant branch that keeps the slug, and turns off on `main`.
+# Automatic code mode requires code_mode: true in .notes/settings.json.
+# In Git, the current branch must also contain the saved branch marker.
 #
 # Subcommands (each takes an optional cwd, default $PWD):
 #   mark <cwd>    record current branch as the code-mode slug
@@ -58,6 +56,10 @@ case "$cmd" in
     ;;
   check)
     notes=$(resolve_notes "$cwd") || exit 1
+    jq -e '.code_mode == true' "$notes/settings.json" >/dev/null 2>&1 || exit 1
+    if ! git -C "$cwd" rev-parse --git-dir >/dev/null 2>&1; then
+      exit 0
+    fi
     marker="$notes/code-mode"
     [[ -f "$marker" ]] || exit 1
     slug=$(head -1 "$marker" 2>/dev/null | tr -d '[:space:]')

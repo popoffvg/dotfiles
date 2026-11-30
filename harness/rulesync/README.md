@@ -60,13 +60,15 @@ owned plugins already deployed privately by Rulesync.
 
 Claude retains its native WM hooks. Codex, Pi, OpenCode, and Cursor use native adapters backed by [wm_hooks.py](wm_hooks.py). The adapters read the [WM hook manifest](../plugins/wm/hooks/hooks.json), normalize tool inputs, and translate context and block decisions. Patch calls check every affected file before execution. Hook failures block pre-tool checks. Other hook failures remain visible.
 
+Automatic WM code-mode activation requires `"code_mode": true` in `.notes/settings.json`. Missing, invalid, or disabled settings suppress startup and compaction instructions. Git repositories also require a matching branch marker. Explicit `/code` calls remain available. The shared [code-mode check](../plugins/wm/bin/wm-code-mode.sh) applies this setting to all harnesses.
+
 Codex hooks require review and trust through `/hooks`. Pi uses an extension. OpenCode uses its native server plugin. Cursor uses user-level command hooks. Cursor cannot inject prompt or compaction hook output as model context; its session hook supplies the initial context. OpenCode maps successful execution completion to Stop and archive or deletion to SessionEnd. Neither mapping is an operating-system sandbox.
 
 ## Codex session pins
 
 After sync, review the two `session_pins.py` hooks in `/hooks`. Codex saves web links and Markdown links to absolute file paths from prompts and final replies. Type `pins` to show the current session's links in chat. Codex ranks the list for the current task. The list persists when you resume the session.
 
-`AGENTS.md` is canonical in the source harness. Deployment generates Claude compatibility imports. `/code new` creates the project workflow entry and notes guides through [wm-agents.py](../plugins/wm/bin/wm-agents.py). Existing instructions remain intact.
+`AGENTS.md` is canonical in the source harness. Claude Code v2.1.277 or later reads project `AGENTS.md` files directly ([Claude documentation](https://code.claude.com/docs/en/memory#agents-md)). Deployment retains only the global `~/.claude/CLAUDE.md` import because user instructions still use that entry point. `/code new` creates the project workflow entry and notes guides through [wm-agents.py](../plugins/wm/bin/wm-agents.py). The script moves legacy instructions into `AGENTS.md` and removes the migrated files. Conflicting instruction files stop the operation before any write.
 
 Line-comment uses `$line-comment-<operation>` in Codex and
 `/line-comment-<operation>` in Claude and Pi. These aliases read the original

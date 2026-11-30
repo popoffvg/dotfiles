@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -31,6 +32,90 @@ class WmHookTests(unittest.TestCase):
             'cwd': str(self.cwd), 'session_id': 'test-session', 'tool_name': tool,
             'tool_input': value or {}, **extra,
         })
+
+    def test_code_mode_startup_requires_explicit_settings(self):
+        notes = self.cwd / '.notes'
+        notes.mkdir()
+        subprocess.run(['git', 'init', '-b', 'test-code-mode', str(self.cwd)],
+                       check=True, capture_output=True)
+        (notes / 'code-mode').write_text('test-code-mode\n')
+        settings = notes / 'settings.json'
+        child = self.cwd / 'src'
+        child.mkdir()
+        cases = [
+            (None, False),
+            ('{}', False),
+            ('{"code_mode": false}', False),
+            ('{"code_mode": "true"}', False),
+            ('{"code_mode": 1}', False),
+            ('invalid', False),
+            ('{"code_mode": true}', True),
+        ]
+
+        for content, enabled in cases:
+            with self.subTest(settings=content):
+                if content is not None:
+                    settings.write_text(content)
+                result = self.run_code_mode_startup(child)
+
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual('code mode ENABLED' in result.stdout, enabled)
+
+    def test_code_mode_startup_preserves_branch_check(self):
+        notes = self.cwd / '.notes'
+        notes.mkdir()
+        (notes / 'settings.json').write_text('{"code_mode": true}')
+        subprocess.run(['git', 'init', '-b', 'test-code-mode', str(self.cwd)],
+                       check=True, capture_output=True)
+        marker = notes / 'code-mode'
+        cases = [(None, False), ('other-branch', False), ('test-code-mode', True)]
+
+        for branch, enabled in cases:
+            with self.subTest(marker=branch):
+                if branch is not None:
+                    marker.write_text(branch + '\n')
+                result = self.run_code_mode_startup(self.cwd)
+
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual('code mode ENABLED' in result.stdout, enabled)
+
+    def test_code_mode_startup_outside_git_requires_explicit_settings(self):
+        notes = self.cwd / '.notes'
+        notes.mkdir()
+        settings = notes / 'settings.json'
+        cases = [(None, False), ('{"code_mode": false}', False), ('{"code_mode": true}', True)]
+
+        for content, enabled in cases:
+            with self.subTest(settings=content):
+                if content is not None:
+                    settings.write_text(content)
+                result = self.run_code_mode_startup(self.cwd)
+
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual('code mode ENABLED' in result.stdout, enabled)
+
+    def run_code_mode_startup(self, cwd):
+        return subprocess.run(
+            ['bash', str(ROOT / 'bin/code-mode-session.sh')],
+            input=json.dumps({'cwd': str(cwd)}), text=True, capture_output=True,
+            env={**os.environ, 'CLAUDE_PLUGIN_ROOT': str(ROOT)},
+        )
+
+    def test_compaction_focus_requires_code_mode_settings(self):
+        notes = self.cwd / '.notes'
+        notes.mkdir()
+        (notes / 'spec.md').write_text('---\nstatus: review\n---\n')
+        settings = notes / 'settings.json'
+        cases = [(None, False), ('{"code_mode": false}', False), ('{"code_mode": true}', True)]
+
+        for content, enabled in cases:
+            with self.subTest(settings=content):
+                if content is not None:
+                    settings.write_text(content)
+                result = self.run_hook('PreCompact')
+
+                self.assertFalse(result['block'])
+                self.assertEqual('wm SPEC-WORK FOCUS' in result['context'], enabled)
 
     def test_native_write_allows_text_and_blocks_invalid_metadata(self):
         for tool, path_key in [('write', 'path'), ('Write', 'file_path'), ('edit', 'filePath')]:
@@ -159,7 +244,7 @@ class WmAgentsTests(unittest.TestCase):
             self.assertEqual(text.count('<!-- wm-workflow:start -->'), 1)
             for directory in (project, notes, notes / 'todos'):
                 self.assertTrue((directory / 'AGENTS.md').is_file())
-                self.assertEqual((directory / 'CLAUDE.md').read_text(), '@AGENTS.md\n')
+                self.assertFalse((directory / 'CLAUDE.md').exists())
             self.assertIn('/code verify', (notes / 'AGENTS.md').read_text())
             self.assertNotIn('> Copy to', (notes / 'AGENTS.md').read_text())
 
@@ -169,8 +254,39 @@ class WmAgentsTests(unittest.TestCase):
             legacy = project / 'CLAUDE.md'
             legacy.write_text('User rules.\n')
             wm_agents.create_wm_agents(project, project / '.notes')
-            self.assertEqual(legacy.read_text(), 'User rules.\n')
+            self.assertFalse(legacy.exists())
             self.assertTrue((project / 'AGENTS.md').read_text().startswith('User rules.\n'))
+
+    def test_scaffold_removes_imports_and_identical_legacy_files(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            project = Path(temporary)
+            notes = project / '.notes'
+            notes.mkdir()
+            (project / 'AGENTS.md').write_text('User rules.\n')
+            (project / 'CLAUDE.md').write_text('@AGENTS.md\n')
+            (notes / 'AGENTS.md').write_text('Notes rules.\n')
+            (notes / 'CLAUDE.md').write_text('Notes rules.\n')
+
+            wm_agents.create_wm_agents(project, notes)
+
+            self.assertFalse((project / 'CLAUDE.md').exists())
+            self.assertFalse((notes / 'CLAUDE.md').exists())
+            self.assertEqual((notes / 'AGENTS.md').read_text(), 'Notes rules.\n')
+
+    def test_scaffold_rejects_conflicting_instructions_before_any_write(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            project = Path(temporary)
+            notes = project / '.notes'
+            notes.mkdir()
+            (project / 'CLAUDE.md').write_text('Project rules.\n')
+            (notes / 'AGENTS.md').write_text('Notes rules.\n')
+            (notes / 'CLAUDE.md').write_text('Different notes rules.\n')
+            before = {path: path.read_bytes() for path in project.rglob('*.md')}
+
+            with self.assertRaisesRegex(ValueError, 'Conflicting instructions'):
+                wm_agents.create_wm_agents(project, notes)
+
+            self.assertEqual(before, {path: path.read_bytes() for path in project.rglob('*.md')})
 
 
 class WmHookRegistrationTests(unittest.TestCase):

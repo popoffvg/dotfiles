@@ -8,14 +8,15 @@
 #     is unspecified by the hook contract; this second registration is what
 #     guarantees the model reads the brief after a compaction.
 #
-# Silent unless spec work is detected: a `.notes` dir (cwd or any parent) that
-# holds spec.md. Reads only frontmatter `status:` — the two state machines in
+# Silent unless automatic code mode is enabled and the notes folder contains
+# spec.md. Reads only frontmatter `status:` — the two state machines in
 # skills/code/references/ref-write.md § Status (spec phase, TODO lifecycle).
 set -euo pipefail
 
 INPUT=$(cat)
 CWD=$(echo "$INPUT" | jq -r '.cwd // ""' 2>/dev/null) || exit 0
 [[ -n "$CWD" && -d "$CWD" ]] || exit 0
+"$CLAUDE_PLUGIN_ROOT/bin/wm-code-mode.sh" check "$CWD" || exit 0
 
 # Walk up from <dir> to the nearest existing .notes; echo its path or nothing.
 resolve_notes() {

@@ -62,7 +62,7 @@
   "auto_signature_help": true,
   "terminal": {
     "env": {
-      "EDITOR": "zed -e --wait",
+      "EDITOR": "mized -e --wait",
     },
     "cursor_shape": "block",
     "toolbar": {

@@ -110,6 +110,10 @@ class InvocationTests(unittest.TestCase):
                 self.assertNotRegex(ledger, rb'haiku|sonnet|opus|gpt-\d|composer')
             self.assertEqual(installation.files[home / '.claude/CLAUDE.md'][0], b'@AGENTS.md\n')
             self.assertIn(b'@rules/quint.md', installation.files[home / '.claude/AGENTS.md'][0])
+            plugin_root = home / '.claude/harness/plugins'
+            self.assertIn(plugin_root / 'wm/AGENTS.md', installation.files)
+            self.assertFalse(any(path.name == 'CLAUDE.md' and path.is_relative_to(plugin_root)
+                                 for path in installation.files))
             adr = installation.files[home / '.claude/skills/adr/SKILL.md'][0]
             self.assertIn(b'user-invocable: false', adr)
             public_skills = set(deploy.CONFIG['publicAliases']) & set(deploy.loose_skill_dirs())

@@ -535,10 +535,6 @@ def build(home, stage):
                         entry.write_text(re.sub(r'^name:.*$', 'name: ' + name, entry.read_text(), count=1, flags=re.M))
             runtime = Path(directory) / 'harness/plugins' / plugin.name
             install.tree(output, runtime, plugin)
-            if target == 'claude':
-                for instruction in output.rglob('AGENTS.md'):
-                    install.add(runtime / instruction.relative_to(output).with_name('CLAUDE.md'), b'@AGENTS.md\n',
-                                plugin / instruction.relative_to(output))
             for destination in list(install.sources):
                 agent_roots = (home / runtime / '.codex/agents', home / runtime / '.opencode/agents')
                 if any(destination.is_relative_to(prefix) for prefix in agent_roots):

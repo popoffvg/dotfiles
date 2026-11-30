@@ -4,13 +4,20 @@ import os
 from pathlib import Path
 
 
-def create_wm_agents(project, notes):
+def create_wm_agents(project: Path, notes: Path) -> None:
     examples = Path(__file__).resolve().parents[1] / 'skills/arch/examples'
     rows = (
         (project, 'project-agents.md', True),
         (notes, 'notes-agents.md', False),
         (notes / 'todos', 'todos-agents.md', False),
     )
+    for directory, _, _ in rows:
+        path = directory / 'AGENTS.md'
+        legacy = directory / 'CLAUDE.md'
+        if path.is_file() and legacy.is_file():
+            content = legacy.read_text()
+            if content.strip() != '@AGENTS.md' and content != path.read_text():
+                raise ValueError(f'Conflicting instructions in {path} and {legacy}')
     for directory, template, append in rows:
         directory.mkdir(parents=True, exist_ok=True)
         path = directory / 'AGENTS.md'
@@ -25,8 +32,8 @@ def create_wm_agents(project, notes):
             content = content.rstrip() + '\n\n' + body + '\n'
         if not path.exists() or path.read_text() != content:
             path.write_text(content)
-        if not legacy.exists():
-            legacy.write_text('@AGENTS.md\n')
+        if legacy.is_file():
+            legacy.unlink()
 
 
 def main():
