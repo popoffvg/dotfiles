@@ -8,98 +8,114 @@
     nb: "{{ nanobrew_executable.stdout }}"
     brew_packages:
       # shell
-      - kevengoncalves/tap/lig
-      - Giammarco-Ferranti/deja/deja
-      - zsh-completions
-      - zsh-syntax-highlighting
-      - fzf
-      - fzf-tab
-      - carapace
-      - starship
-      - direnv
+      - name: kevengoncalves/tap/lig
+      - name: Giammarco-Ferranti/deja/deja
+      - name: zsh-completions
+      - name: zsh-syntax-highlighting
+      - name: fzf
+      - name: fzf-tab
+      - name: carapace
+      - name: starship
+      - name: direnv
       # tools
-      - bat
-      - entr
-      - eza
-      - zoxide
-      - grc
-      - jq
-      - fd
-      - sd
-      - yq
-      - ripgrep
-      - cgrep
-      - delta
-      - tldr
-      - stow
-      - gh
-      - protonpass/tap/pass-cli
-      - dua-cli
-      - broot
-      - viu
-      - sq
-      - pamburus/tap/hl
-      - difftastic
-      - languagetool
-      - patchutils
-      - dust
-      - scc
-      - procs
-      - htop
-      - tree
-      - wget
-      - hurl
-      - grpcurl
-      - grpcui
-      - yazi
-      - ast-grep
-      - lazygit
-      - lazydocker
-      - worktrunk
-      - gentleman-programming/tap/engram
+      - name: bat
+      - name: entr
+      - name: eza
+      - name: zoxide
+      - name: grc
+      - name: jq
+      - name: fd
+      - name: sd
+      - name: yq
+      - name: ripgrep
+      - name: cgrep
+      - name: git-delta
+      - name: tldr
+      - name: stow
+      - name: gh
+      - name: protonpass/tap/pass-cli
+        installed_path: /opt/homebrew/bin/pass-cli
+      - name: dua-cli
+      - name: broot
+      - name: viu
+      - name: sq
+      - name: pamburus/tap/hl
+      - name: difftastic
+      - name: languagetool
+      - name: patchutils
+      - name: dust
+      - name: scc
+      - name: procs
+      - name: htop
+      - name: tree
+      - name: wget
+      - name: hurl
+      - name: grpcurl
+      - name: grpcui
+      - name: yazi
+      - name: ast-grep
+      - name: lazygit
+      - name: lazydocker
+      - name: worktrunk
+      - name: gentleman-programming/tap/engram
       # dev
-      - mise
-      - uv
-      - go
-      - nodejs
-      - bun
-      - neovim
-      - helix
-      - kubectl
-      - docker-credential-helper
-      - helm
-      - k3d
-      - kind
-      - k9s
-      - ansible
-      - shellcheck
-      - cmake
-      - elan-init
-      - ollama
-      - sccache
+      - name: mise
+      - name: uv
+      - name: go
+      - name: node
+      - name: bun
+      - name: neovim
+      - name: helix
+      - name: kubernetes-cli
+      - name: docker-credential-helper
+      - name: helm
+      - name: k3d
+      - name: kind
+      - name: k9s
+      - name: ansible
+      - name: shellcheck
+      - name: cmake
+      - name: elan-init
+      - name: ollama
+      - name: sccache
       # git
-      - lefthook
-      - gitleaks
-      - jj
-      - git-spice
-      - git-lfs
-      - tig
+      - name: lefthook
+      - name: gitleaks
+      - name: jj
+      - name: git-spice
+      - name: git-lfs
+      - name: tig
       # terminal
-      - zellij
-      # apps
-      - hiddenbar
+      - name: zellij
     brew_casks:
-      - ghostty
-      - amazon-q
-      - visual-studio-code
-      - obsidian
-      - slack
-      - telegram
-      - stats
-      - alt-tab
-      - raycast
-      - zed
-      - google-chrome
+      - name: ghostty
+        bundle: /Applications/Ghostty.app
+      - name: amazon-q
+      - name: visual-studio-code
+        bundle: /Applications/Visual Studio Code.app
+      - name: obsidian
+        bundle: /Applications/Obsidian.app
+      - name: slack
+        bundle: /Applications/Slack.app
+      - name: telegram
+        bundle: /Applications/Telegram.app
+      - name: stats
+        bundle: /Applications/Stats.app
+      - name: alt-tab
+        bundle: /Applications/AltTab.app
+      - name: raycast
+        bundle: /Applications/Raycast.app
+      - name: zed
+        bundle: /Applications/Zed.app
+      - name: google-chrome
+        bundle: /Applications/Google Chrome.app
+      - name: hiddenbar
+        bundle: /Applications/Hidden Bar.app
+      - name: font-fira-mono-nerd-font
+    npm_global_packages:
+      - '@informalsystems/quint'
+      - '@informalsystems/quint-language-server'
+      - git-split-diffs
     # Kiri has no cask; it updates itself after the first install.
     kiri_dmg_url: "https://download.runkiri.com/Kiri-0.2.1-{{ 'arm64' if ansible_architecture == 'arm64' else 'x86_64' }}.dmg"
     home_symlinks:
@@ -137,6 +153,7 @@
       ansible.builtin.shell:
         cmd: curl -fsSL https://nanobrew.trilok.ai/install | bash
         creates: "{{ nb }}"
+      register: nanobrew_install
 
     - name: Symlink nb as brew
       ansible.builtin.file:
@@ -145,12 +162,30 @@
         state: link
         force: "{{ ansible_check_mode }}"
 
-    # Loop one-per-formula: `nb install <list>` aborts the whole batch if any
-    # single name fails dependency resolution.
-    - name: Install packages
+    - name: List installed nanobrew packages
       ansible.builtin.command:
-        cmd: "{{ nb }} install {{ item }}"
+        argv: ['{{ nb }}', list, --json]
+      register: nanobrew_inventory
+      changed_when: false
+      check_mode: false
+      when: not ansible_check_mode or not nanobrew_install.changed
+
+    - name: Read installed formula and cask names
+      ansible.builtin.set_fact:
+        installed_formula_names: "{{ nanobrew_packages | selectattr('kind', 'equalto', 'formula') | map(attribute='name') | map('basename') | list }}"
+        installed_cask_names: "{{ nanobrew_packages | selectattr('kind', 'equalto', 'cask') | map(attribute='name') | list }}"
+      vars:
+        nanobrew_packages: "{{ (nanobrew_inventory.stdout | default('{\"packages\": []}') | from_json).packages }}"
+
+    # Nanobrew stops a formula batch at the first dependency error.
+    - name: Install missing formulas
+      ansible.builtin.command:
+        argv: ['{{ nb }}', install, '{{ item.name }}']
+        creates: "{{ item.installed_path | default(omit) }}"
       loop: "{{ brew_packages }}"
+      loop_control:
+        label: "{{ item.name }}"
+      when: item.name | basename not in installed_formula_names
       register: nb_pkg
       changed_when: "'Already installed' not in nb_pkg.stdout"
 
@@ -162,11 +197,14 @@
       args:
         creates: "{{ ansible_env.HOME }}/.local/share/deja/deja.db"
 
-    # Casks install in one command: nanobrew continues past individual
-    # failures, and warm casks exit 1 with "refusing to overwrite".
-    - name: Install casks
+    - name: Install missing casks
       ansible.builtin.command:
-        cmd: "{{ nb }} install --cask {{ brew_casks | join(' ') }}"
+        argv: ['{{ nb }}', install, --cask, '{{ item.name }}']
+        creates: "{{ item.bundle | default(omit) }}"
+      loop: "{{ brew_casks }}"
+      loop_control:
+        label: "{{ item.name }}"
+      when: item.name not in installed_cask_names
       register: nb_cask
       changed_when: "'Installing' in nb_cask.stdout"
       failed_when: false
@@ -182,24 +220,18 @@
           ditto "$tmp/mnt/Kiri.app" /Applications/Kiri.app
         creates: /Applications/Kiri.app
 
-    - name: Install nerd font
+    - name: Find the global npm package directory
       ansible.builtin.command:
-        cmd: "{{ nb }} install --cask font-fira-mono-nerd-font"
-      register: nb_font
-      changed_when: "'Installing' in nb_font.stdout"
-      failed_when: false
-
-    # Quint is a specification language. Helix ships the grammar and expects the
-    # server binary on PATH; the CLI runs and verifies the spec the server checks.
-    - name: Install the Quint toolchain globally via npm
-      ansible.builtin.shell:
-        cmd: npm install -g @informalsystems/quint @informalsystems/quint-language-server
+        argv: [npm, root, --global]
+      register: npm_global_root
       changed_when: false
 
-    - name: Install git-split-diffs globally via npm
-      ansible.builtin.shell:
-        cmd: npm install -g git-split-diffs
-      changed_when: false
+    - name: Install missing global npm packages
+      ansible.builtin.command:
+        argv: [npm, install, --global, '{{ item }}']
+        creates: "{{ npm_global_root.stdout }}/{{ item }}/package.json"
+      loop: "{{ npm_global_packages }}"
+      when: npm_global_root is not skipped
 
     - name: Install the Plannotator CLI
       ansible.builtin.shell:
