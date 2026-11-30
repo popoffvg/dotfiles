@@ -7,10 +7,11 @@ An explicit task symbol wins over a named agent's default tier. Otherwise, keep 
 | Unit | Effort |
 |---|---|
 | Architecture, difficult diagnosis, or high-risk implementation | `{heavy}` |
-| Source changes or focused reviews | `{medium}` |
+| Source changes | `{code-writer}` |
+| Focused reviews | `{medium}` |
 | Bounded audits, summaries, triage, lookups, or mechanical checks | `{light}` |
 
-Use named agents with their compiled effort settings. For unnamed work, use `effort-light`, `effort-medium`, or `effort-heavy`. Keep the specialized role's instructions and permissions when selecting a tier variant. Block that unit if its required named variant is unavailable.
+Use named agents with their compiled effort settings. For unnamed work, use `effort-light`, `effort-code-writer`, `effort-medium`, or `effort-heavy`. Keep the specialized role's instructions and permissions when selecting a tier variant. Block that unit if its required named variant is unavailable.
 
 Use the available Codex collaboration tools. Keep the spawned agent identity and inspect its result after completion. Give independent writers disjoint paths or separate worktrees.
 

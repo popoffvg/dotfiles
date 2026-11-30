@@ -1,6 +1,6 @@
 ---
 name: implementer
-harness-effort: "{medium}"
+harness-effort: "{code-writer}"
 harness-variants: "{heavy}"
 description: >
   Implementation agent. Implements medium and complex tasks. Ends every run with a markdown diff

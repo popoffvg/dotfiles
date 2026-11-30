@@ -39,8 +39,8 @@ prs: []                     # PR links of this TODO — bin/todo-session.sh appe
 > | Color | Approval | Autotest + Manual test cover | First pass |
 > |-------|----------|------------------------------|------------|
 > | red | `increment`, whatever `approve` says (`ref-write.md` § Approval) | every consumer, and the main user flow end to end | {heavy} `@implementer-heavy` |
-> | yellow | as `approve` says | the component and its callers | {medium} `@implementer` |
-> | green | as `approve` says | the new path | {medium} `@implementer` |
+> | yellow | as `approve` says | the component and its callers | {code-writer} `@implementer` |
+> | green | as `approve` says | the new path | {code-writer} `@implementer` |
 >
 > A red TODO is a signal to keep it small, not a block.
 >

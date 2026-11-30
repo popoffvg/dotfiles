@@ -7,10 +7,11 @@ An explicit task symbol wins over a named agent's default tier. Otherwise, keep 
 | Unit | Effort |
 |---|---|
 | Architecture, difficult diagnosis, or high-risk implementation | `{heavy}` |
-| Source changes or focused reviews | `{medium}` |
+| Source changes | `{code-writer}` |
+| Focused reviews | `{medium}` |
 | Bounded audits, summaries, triage, lookups, or mechanical checks | `{light}` |
 
-Use Cursor's Task tool with the named agent's compiled profile. Use `effort-light`, `effort-medium`, or `effort-heavy` for unnamed work. Keep the specialized role's instructions and read-only permissions. Block that unit if its required named variant is unavailable.
+Use Cursor's Task tool with the named agent's compiled profile. Use `effort-light`, `effort-code-writer`, `effort-medium`, or `effort-heavy` for unnamed work. Keep the specialized role's instructions and read-only permissions. Block that unit if its required named variant is unavailable.
 
 Give each agent a self-contained prompt. Launch independent units together. Give parallel writers disjoint paths or separate worktrees and name their absolute checkout paths.
 

@@ -15,11 +15,11 @@ The import adds implicit agent names in staging; it never rewrites source metada
 
 ## Effort selection
 
-Shared instructions select `{light}`, `{medium}`, or `{heavy}` effort. [`effort-ledger.json`](effort-ledger.json) maps each symbol to both a model and a reasoning setting for each harness. Change the mapping there, not in skills.
+Shared instructions select `{light}`, `{code-writer}`, `{medium}`, or `{heavy}` effort. `{code-writer}` writes source for a task. [`effort-ledger.json`](effort-ledger.json) maps each symbol to both a model and a reasoning setting for each harness. Change the mapping there, not in skills.
 
-Source agents declare a symbol such as `harness-effort: "{medium}"`; optional `harness-variants` lists additional tier variants. Deployment compiles native settings without changing the agent's role. Generic `effort-light`, `effort-medium`, and `effort-heavy` agents serve unnamed work. CLI helpers use [`effort.py`](effort.py) to apply the same mapping.
+Source agents declare a symbol such as `harness-effort: "{medium}"`; optional `harness-variants` lists additional tier variants. Deployment compiles native settings without changing the agent's role. Generic `effort-light`, `effort-code-writer`, `effort-medium`, and `effort-heavy` agents serve unnamed work. CLI helpers use [`effort.py`](effort.py) to apply the same mapping.
 
-Escalate deficient reasoning from light to medium, then to heavy. Authentication, quota, and transport failures remain blockers. Explicit user overrides win. Keep requested settings distinct from model metadata.
+Escalate deficient reasoning from light to medium, then to heavy. Escalate code-writer to heavy. Authentication, quota, and transport failures remain blockers. Explicit user overrides win. Keep requested settings distinct from model metadata.
 
 OpenCode and Codex model/effort pairs match their local catalogs. Cursor and Pi profiles use the installed Cursor SDK catalog. Live Cursor availability requires `agent login`; generation and mocked tests do not prove provider access.
 

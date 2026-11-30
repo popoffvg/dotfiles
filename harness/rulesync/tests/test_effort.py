@@ -71,6 +71,20 @@ class EffortRoutingTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'requires model and reasoning'):
                 effort.load_effort_ledger(path)
 
+    def test_code_writer_runs_opus_with_low_reasoning_in_claude(self):
+        profile = effort.resolve_effort_profile(self.ledger, 'claude', '{code-writer}')
+        self.assertEqual((profile['model'], profile['reasoning']), ('opus', 'low'))
+        source = (BASE.parents[0] / 'plugins/wm/agents/implementer.md').read_text()
+        self.assertEqual(effort.source_effort_tier(source), 'code-writer')
+
+    def test_unknown_escalation_tier_rejects_the_ledger(self):
+        self.ledger['tiers']['code-writer']['next'] = 'missing'
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / 'ledger.json'
+            path.write_text(json.dumps(self.ledger))
+            with self.assertRaisesRegex(ValueError, 'code-writer -> missing'):
+                effort.load_effort_ledger(path)
+
     def test_explicit_model_and_effort_override_the_profile(self):
         profile = effort.resolve_effort_profile(self.ledger, 'claude', '{light}')
         original = ['claude', '-p', '--model', 'requested', '--effort=high', 'task']

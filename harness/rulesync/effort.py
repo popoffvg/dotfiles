@@ -14,8 +14,11 @@ LEDGER = Path(__file__).with_name('effort-ledger.json')
 def load_effort_ledger(path=LEDGER):
     ledger = json.loads(path.read_text())
     tiers = set(ledger['tiers'])
-    if tiers != {'light', 'medium', 'heavy'}:
+    if not {'light', 'medium', 'heavy'} <= tiers:
         raise ValueError('Effort ledger requires light, medium, and heavy tiers')
+    for tier, row in ledger['tiers'].items():
+        if row['next'] is not None and row['next'] not in tiers:
+            raise ValueError(f'Effort tier escalates to an unknown tier: {tier} -> {row["next"]}')
     for runtime, row in ledger['runtimes'].items():
         if set(row['profiles']) != tiers:
             raise ValueError(f'Effort profiles are incomplete: {runtime}')

@@ -1,4 +1,4 @@
 ## risk: green
 
-- **Implementer tier:** {medium}. Resolve {medium} through the active harness effort ledger. Use the base `implementer` agent.
+- **Implementer tier:** {code-writer}. Resolve {code-writer} through the active harness effort ledger. Use the base `implementer` agent.
 - **Step 7 cover:** the Autotest and the Manual test cover the new path. Name each gap in the step 9 report.
