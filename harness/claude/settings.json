@@ -378,6 +378,7 @@
     "compact-ask@compact-ask": true,
     "margincue@margincue": true,
     "dollar-skills@local-plugins": true,
+    "effort-cycle@local-plugins": true,
     "modern-web-guidance@googlechrome": true,
     "pm-discover@pm-skills": true,
     "pm-develop@pm-skills": true

@@ -7,7 +7,7 @@
       "bindings": {
         "ctrl+x tab": null,
         "meta+m": "abovePrompt:focus",
-        "tab": "chat:modelPicker"
+        "shift+tab": "app:cycleDiffBase"
       }
     }
   ]
