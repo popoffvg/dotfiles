@@ -48,7 +48,7 @@ Prerequisites: **nix**, **mise**, **stow**, **ansible**.
 nix run nix-darwin -- switch --flake .config/nix-darwin
 
 # 2. Other packages via ansible
-ansible-playbook ansible/install_packages.yaml
+ansible-playbook -i ansible/hosts.ini ansible/install_packages.yaml
 
 # 3. Link dotfiles and install the harness
 mise run stow
@@ -59,6 +59,16 @@ To remove all symlinks:
 ```sh
 mise run unstow
 ```
+
+## Update this laptop
+
+On a new clone, run `scripts/setup-githooks.sh` once. When `git pull` updates the main worktree, the hook syncs the harness and runs the local Ansible playbook.
+
+Run `mise run dotfiles:pull` to apply after a fast-forward pull, even when the checkout is already current. Run `mise run dotfiles:apply` to retry provisioning.
+
+## Herdr App
+
+Install [Herdr App](https://github.com/herdrdev/herdr-app#install). Start it once. Run `mise run herdr:install`. The task installs the pinned Power Tools layout and mods, the active-space agent patch, and the saved preferences. In Herdr, switch to the `herdr-powertools` layout. The full Ansible playbook also runs this install.
 
 ## Claude Code plugins
 

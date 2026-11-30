@@ -28,6 +28,7 @@ cspell\.json
 \.config/fish
 \.config/git
 \.config/helix
+\.config/herdr-app
 \.config/nix
 \.config/nvim
 \.config/sketchybar

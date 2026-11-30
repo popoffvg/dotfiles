@@ -228,6 +228,10 @@
             "type": "command",
             "command": "python3 $HOME/.claude/hooks/turn-triage.py",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "$HOME/.claude/scripts/read-claude-local-subrepos.sh"
           }
         ]
       },
@@ -372,7 +376,6 @@
     "side-chat@side-chat": true,
     "pins@pins": true,
     "compact-ask@compact-ask": true,
-    "supervoc-prompt-checks@supervoc": true,
     "margincue@margincue": true,
     "dollar-skills@local-plugins": true,
     "modern-web-guidance@googlechrome": true,
@@ -459,13 +462,6 @@
       "source": {
         "source": "github",
         "repo": "popoffvg/compact-ask"
-      },
-      "autoUpdate": true
-    },
-    "supervoc": {
-      "source": {
-        "source": "github",
-        "repo": "popoffvg/supervoc"
       },
       "autoUpdate": true
     },

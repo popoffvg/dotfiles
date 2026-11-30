@@ -145,6 +145,29 @@ run = 'PATH="$(mise where node)/bin:$PATH" python3 "{{config_root}}/harness/rule
 description = "Compare installed harness files with Rulesync output"
 run = "python3 {{config_root}}/harness/rulesync/deploy.py --check"
 
+[tasks."dotfiles:apply"]
+description = "Sync the harness and provision this laptop"
+dir = "{{config_root}}"
+run = """
+harness_status=0
+mise run harness:sync || harness_status=$?
+ansible-playbook -i ansible/hosts.ini ansible/install_packages.yaml || exit $?
+exit "$harness_status"
+"""
+
+[tasks."dotfiles:pull"]
+description = "Pull dotfiles and apply them to this laptop"
+dir = "{{config_root}}"
+run = [
+  "DOTFILES_SKIP_PULL_APPLY=1 git pull --ff-only",
+  "mise run dotfiles:apply",
+]
+
+[tasks."herdr:install"]
+description = "Install the Herdr App Power Tools setup"
+dir = "{{config_root}}"
+run = "ansible-playbook -i ansible/hosts.ini ansible/install_packages.yaml --tags herdr"
+
 [tasks."harness:opencode:install"]
 description = "Install and verify the OpenCode extensions"
 run = 'bash "{{config_root}}/harness/claude/scripts/install-opencode-extensions.sh" "{{config_root}}"'

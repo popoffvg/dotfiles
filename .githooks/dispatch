@@ -31,4 +31,28 @@ case "$hook" in
       ( cd "$toplevel" && stow -R -t "$HOME" . &>/dev/null & )
     fi
     ;;
+  post-merge|post-rewrite)
+    case "$hook:${1-}" in
+      post-merge:0|post-rewrite:rebase) ;;
+      *) exit 0 ;;
+    esac
+    case "${GIT_REFLOG_ACTION-}" in
+      pull|pull\ *) ;;
+      *) exit 0 ;;
+    esac
+    [ "${DOTFILES_SKIP_PULL_APPLY:-0}" = 0 ] || exit 0
+
+    git_dir="$(git rev-parse --path-format=absolute --git-dir)"
+    git_common_dir="$(git rev-parse --path-format=absolute --git-common-dir)"
+    [ "$git_dir" = "$git_common_dir" ] || exit 0
+
+    unset GIT_REFLOG_ACTION
+    while IFS= read -r git_env_var; do
+      unset "$git_env_var"
+    done < <(git rev-parse --local-env-vars)
+
+    if ! mise run dotfiles:apply </dev/null; then
+      printf '%s\n' 'Dotfiles apply failed after pull. Run mise run dotfiles:apply to retry.' >&2
+    fi
+    ;;
 esac

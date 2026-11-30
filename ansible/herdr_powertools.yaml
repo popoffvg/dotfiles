@@ -1,0 +1,63 @@
+- name: Install the Power Tools setup
+  vars:
+    herdr_app_home: "{{ ansible_env.HERDR_APP_HOME | default(ansible_env.HOME ~ '/.config/herdr-app', true) }}"
+    herdr_powertools_checkout: "{{ ansible_env.XDG_CACHE_HOME | default(ansible_env.HOME ~ '/.cache', true) }}/dotfiles/herdr-powertools"
+    herdr_powertools_source: https://github.com/stefanoginella/herdr-powertools.git
+    herdr_powertools_revision: 6c503a5482e49142f7afa06f45a6aeb348953db2
+  block:
+    - name: Fetch the pinned Power Tools revision
+      ansible.builtin.git:
+        repo: "{{ herdr_powertools_source }}"
+        dest: "{{ herdr_powertools_checkout }}"
+        version: "{{ herdr_powertools_revision }}"
+
+    - name: Create Herdr App directories
+      ansible.builtin.file:
+        path: "{{ herdr_app_home }}/{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - layouts
+        - mods
+
+    - name: Install the Power Tools mods
+      ansible.builtin.shell:
+        cmd: |
+          set -eu
+          stage="$(mktemp -d)"
+          trap 'rm -rf "$stage"' EXIT
+          python3 docs/sync-mods.py --home "$stage" >&2
+          patch -s -d "$stage/mods/mark-agents-unread" -p1 -i "$HERDR_AGENTS_PATCH" >&2
+          rsync -rcp --delay-updates --itemize-changes "$stage/mods/" "$HERDR_APP_HOME/mods/"
+        chdir: "{{ herdr_powertools_checkout }}"
+      environment:
+        HERDR_AGENTS_PATCH: "{{ dotfiles_dir }}/.config/herdr-app/patches/active-space-agents.patch"
+        HERDR_APP_HOME: "{{ herdr_app_home }}"
+      register: herdr_mods
+      changed_when: herdr_mods.stdout_lines | reject('match', '^\.f\.\.T\.+ ') | list | length > 0
+
+    - name: Install the Herdr App layout and preferences
+      ansible.builtin.copy:
+        src: "{{ item.source }}/{{ item.path }}"
+        dest: "{{ herdr_app_home }}/{{ item.path }}"
+        backup: true
+        mode: "0644"
+      loop:
+        - path: layouts/herdr-powertools.json
+          source: "{{ herdr_powertools_checkout }}"
+        - path: settings.json
+          source: "{{ dotfiles_dir }}/.config/herdr-app"
+        - path: external-apps.json
+          source: "{{ dotfiles_dir }}/.config/herdr-app"
+      when: not ansible_check_mode
+
+    - name: Install the Power Tools shortcuts
+      ansible.builtin.copy:
+        content: "{{ herdr_shortcuts | combine(herdr_current_keys, recursive=true) | to_nice_json(indent=2) }}\n"
+        dest: "{{ herdr_app_home }}/keys.json"
+        backup: true
+        mode: "0644"
+      vars:
+        herdr_shortcuts: "{{ lookup('ansible.builtin.file', herdr_powertools_checkout ~ '/keys.json') | from_json }}"
+        herdr_current_keys: "{{ lookup('ansible.builtin.file', herdr_app_home ~ '/keys.json', errors='ignore') | default('{}', true) | from_json }}"
+      when: not ansible_check_mode

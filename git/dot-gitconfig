@@ -48,11 +48,11 @@
 [credential "https://github.com"]
 	username = popoffvg
 	helper =
-	helper = "!f() { [ \"$1\" = get ] || exit 0; u=$(sed -n 's/^username=//p'); [ -n \"$u\" ] || exit 0; t=$(/opt/nanobrew/prefix/bin/gh auth token --user \"$u\") || exit 0; printf 'username=%s\\npassword=%s\\n' \"$u\" \"$t\"; }; f"
+	helper = "!f() { [ \"$1\" = get ] || exit 0; u=$(sed -n 's/^username=//p'); [ -n \"$u\" ] || exit 0; t=$(gh auth token --user \"$u\") || exit 0; printf 'username=%s\\npassword=%s\\n' \"$u\" \"$t\"; }; f"
 [credential "https://gist.github.com"]
 	username = popoffvg
 	helper =
-	helper = "!f() { [ \"$1\" = get ] || exit 0; u=$(sed -n 's/^username=//p'); [ -n \"$u\" ] || exit 0; t=$(/opt/nanobrew/prefix/bin/gh auth token --user \"$u\") || exit 0; printf 'username=%s\\npassword=%s\\n' \"$u\" \"$t\"; }; f"
+	helper = "!f() { [ \"$1\" = get ] || exit 0; u=$(sed -n 's/^username=//p'); [ -n \"$u\" ] || exit 0; t=$(gh auth token --user \"$u\") || exit 0; printf 'username=%s\\npassword=%s\\n' \"$u\" \"$t\"; }; f"
 [safe]
 	directory = *
 [pager]

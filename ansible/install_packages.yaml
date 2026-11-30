@@ -3,8 +3,9 @@
 - name: Setup laptop
   hosts: all
   vars:
-    dotfiles_dir: "{{ ansible_env.HOME }}/Documents/git/dotfiles"
-    nb: /opt/nanobrew/prefix/bin/nb
+    dotfiles_dir: "{{ playbook_dir | dirname }}"
+    nanobrew_bin: /opt/nanobrew/prefix/bin
+    nb: "{{ nanobrew_executable.stdout }}"
     brew_packages:
       # shell
       - kevengoncalves/tap/lig
@@ -125,6 +126,13 @@
 
   tasks:
     # --- nanobrew (nb) ---
+    - name: Locate the nanobrew executable
+      ansible.builtin.shell:
+        cmd: command -v nb || printf '%s\n' {{ (nanobrew_bin ~ '/nb') | quote }}
+      register: nanobrew_executable
+      changed_when: false
+      check_mode: false
+
     - name: Install nanobrew
       ansible.builtin.shell:
         cmd: curl -fsSL https://nanobrew.trilok.ai/install | bash
@@ -133,8 +141,9 @@
     - name: Symlink nb as brew
       ansible.builtin.file:
         src: "{{ nb }}"
-        dest: /opt/nanobrew/prefix/bin/brew
+        dest: "{{ nanobrew_bin }}/brew"
         state: link
+        force: "{{ ansible_check_mode }}"
 
     # Loop one-per-formula: `nb install <list>` aborts the whole batch if any
     # single name fails dependency resolution.
@@ -149,7 +158,7 @@
     # append as commands run.
     - name: Import zsh history into deja
       ansible.builtin.command:
-        cmd: "{{ nb | dirname }}/deja import"
+        cmd: "{{ nanobrew_bin }}/deja import"
       args:
         creates: "{{ ansible_env.HOME }}/.local/share/deja/deja.db"
 
@@ -317,6 +326,10 @@
         force: true
       loop: "{{ config_symlinks }}"
 
+    - name: Install Herdr App Power Tools
+      ansible.builtin.import_tasks: herdr_powertools.yaml
+      tags: herdr
+
     - name: Ensure the lig app support dir exists
       ansible.builtin.file:
         path: "{{ ansible_env.HOME }}/Library/Application Support/lig"
@@ -364,12 +377,17 @@
         state: directory
         mode: "0755"
 
-    - name: Symlink global git hooks
+    - name: Check the global Git hooks path
+      ansible.builtin.stat:
+        path: "{{ ansible_env.HOME }}/.config/git/hooks"
+      register: global_git_hooks
+
+    - name: Link the global Git hooks
       ansible.builtin.file:
-        src: "{{ dotfiles_dir }}/.config/git/hooks"
+        src: "{{ dotfiles_dir }}/git/dot-config/git/hooks"
         dest: "{{ ansible_env.HOME }}/.config/git/hooks"
         state: link
-        force: true
+      when: not global_git_hooks.stat.exists
 
     - name: Set global git hooks path
       ansible.builtin.shell:

@@ -24,20 +24,9 @@ fi
 
 [ -d "$root" ] || exit 0
 
-# Find .git entries (dir or file), pruning noise dirs. Repo root = its parent.
-mapfile -t gitentries < <(
-  find "$root" \
-    \( -name node_modules -o -name .venv -o -name venv -o -name vendor \
-       -o -name target -o -name dist -o -name build -o -name .cache \) -prune -o \
-    -name .git -print 2>/dev/null
-)
-
 emitted=0
-declare -A seen
-for g in "${gitentries[@]}"; do
-  repo="$(dirname "$g")"
-  [ -n "${seen[$repo]:-}" ] && continue
-  seen[$repo]=1
+while IFS= read -r -d '' git_entry; do
+  repo="${git_entry%/.git}"
   local_md="$repo/CLAUDE.local.md"
   [ -f "$local_md" ] || continue
   # Claude Code already loads the session repo's own CLAUDE.local.md (and every
@@ -50,6 +39,11 @@ for g in "${gitentries[@]}"; do
   cat "$local_md"
   printf '\n\n'
   emitted=$((emitted + 1))
-done
+done < <(
+  find "$root" \
+    \( -name node_modules -o -name .venv -o -name venv -o -name vendor \
+       -o -name target -o -name dist -o -name build -o -name .cache \) -prune -o \
+    -name .git -print0 -prune 2>/dev/null
+)
 
 exit 0
