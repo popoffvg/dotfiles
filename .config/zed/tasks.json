@@ -11,6 +11,14 @@
     "use_new_terminal": false,
   },
   {
+    "label": "wm: TODO graph",
+    "command": "~/.local/bin/wm-graph",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "reveal_target": "center",
+    "allow_concurrent_runs": true,
+    "use_new_terminal": false,
+  },
+  {
     "label": "pr-comments: sync",
     "command": "bash",
     "args": ["~/.config/zed/scripts/pr-comments-task.sh", "sync"],

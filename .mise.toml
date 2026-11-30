@@ -50,6 +50,18 @@ description = "Test the session-lesson scan TUI"
 dir = "{{config_root}}/harness/apps/self-improve"
 run = "go test ./... -count=1"
 
+[tasks."harness:wm-graph:build"]
+description = "Build the wm TODO graph TUI → ~/.local/bin/wm-graph"
+dir = "{{config_root}}/harness/apps/wm-graph"
+sources = ["**/*.go", "go.sum"]
+outputs = ["{{env.HOME}}/.local/bin/wm-graph"]
+run = "go build -o $HOME/.local/bin/wm-graph ."
+
+[tasks."harness:wm-graph:test"]
+description = "Test the wm TODO graph TUI"
+dir = "{{config_root}}/harness/apps/wm-graph"
+run = "go test ./... -count=1"
+
 [tasks."harness:line-comment:build"]
 description = "Build the line-comment language server → ~/.local/bin/line-comment-lsp"
 dir = "{{config_root}}/harness/apps/line-comment"

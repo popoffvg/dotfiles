@@ -14,6 +14,7 @@ description: Drive the `bg` CLI (the `background` binary) — launch a detached 
 | Situation | Use |
 | --- | --- |
 | Build, test, lint, dev server for this session | `Bash` with `run_in_background: true` |
+| CPU-heavy test or build for this session | `bg -w -q -- <cmd>` inside that background `Bash` call |
 | Must outlive the session or the shell | `bg -- <cmd>` |
 | User wants it in their own task list / TUI | `bg -- <cmd>` |
 | Nested agent run (`claude -p`, `opencode run`) | `bg -- <cmd>` — adapters pretty-render the stream |
@@ -23,9 +24,15 @@ description: Drive the `bg` CLI (the `background` binary) — launch a detached 
 
 1. **Launch.** `bg -- <cmd> [args…]`. Everything after `--` runs verbatim. It prints the task id (`20260623-135757-ufvr`) and returns at once — no `&`, no `nohup`.
 2. **Tell the user the id.** One line: the command and its id. The user opens the TUI themselves to watch it.
-3. **Check it later.** `bg ls` for the table (`ID | STATUS | STARTED | AGE | COMMAND`), `bg logs <id>` for the output. Status is `running`, `exited(N)`, `killed`, or `unknown` (pid gone, no status — a crash).
+3. **Check it later.** `bg ls` for the table (`ID | STATUS | STARTED | AGE | COMMAND`), `bg logs <id>` for the output. Status is `queued(<reason>)`, `running`, `exited(N)`, `killed`, or `unknown` (pid gone, no status — a crash).
 4. **Report what the log says.** Read the log before stating pass or fail.
 5. **Clean up when asked.** `bg kill <id>` terminates the process group; `bg rm <id>` deletes a finished task dir (`--force` for a running one).
+
+## Queue and wait
+
+- `bg -q -- <cmd>` puts the run in a queue. It starts when the CPU has room. The start rule, its defaults, and the env vars `BG_MAX_RUNNING`, `BG_QUEUE_SETTLE`, and `BG_QUEUE_IDLE_MIN` are in the Queue section of `~/git/background/README.md`.
+- `bg -w -- <cmd>` streams the log and exits with the run's exit code. Use `bg -w -q -- go test ./...` inside a `Bash` call with `run_in_background: true` for a CPU-heavy test or build of this session.
+- `bg ls` shows a waiting run as `queued(<reason>)`. `bg kill <id>` removes a waiting run.
 
 ## Never open the TUI from a tool call
 

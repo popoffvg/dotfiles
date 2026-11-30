@@ -6,7 +6,8 @@
       "context": "Chat",
       "bindings": {
         "ctrl+x tab": null,
-        "meta+m": "abovePrompt:focus"
+        "meta+m": "abovePrompt:focus",
+        "tab": "chat:modelPicker"
       }
     }
   ]

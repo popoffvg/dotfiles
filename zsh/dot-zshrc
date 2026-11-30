@@ -50,6 +50,7 @@ zinit snippet OMZL::git.zsh                 # git aliases and functions
 zinit snippet OMZL::directories.zsh         # .. / ... / take (mkdir + cd)
 zinit snippet OMZL::theme-and-appearance.zsh  # ls colors, terminal title
 zinit snippet OMZP::git                      # 150+ git aliases (gst, gco, gp, ...)
+unalias gg 2>/dev/null                       # OMZP::git gg hides the gitgraph binary
 zinit snippet OMZP::brew                     # Homebrew completions
 zinit snippet OMZP::eza                      # eza aliases + completions
 # dropped: OMZL::async_prompt (starship owns the prompt), OMZP::direnv (hooked in .zshrc_aliases)

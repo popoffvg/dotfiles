@@ -82,6 +82,7 @@
       - jj
       - git-spice
       - git-lfs
+      - tig
       # terminal
       - zellij
       # apps
@@ -257,6 +258,13 @@
         cmd: "{{ ansible_env.HOME }}/.cargo/bin/cargo install mdterm"
       args:
         creates: "{{ ansible_env.HOME }}/.cargo/bin/mdterm"
+
+    # No brew formula and no release; installs the `gg` binary from git.
+    - name: Install gitgraph (terminal commit graph explorer)
+      ansible.builtin.shell:
+        cmd: "{{ ansible_env.HOME }}/.cargo/bin/cargo install --git https://github.com/moros/gitgraph"
+      args:
+        creates: "{{ ansible_env.HOME }}/.cargo/bin/gg"
 
     # --- zinit (zsh plugin manager) ---
     - name: Install zinit

@@ -81,7 +81,9 @@ BULLET_KEY = re.compile(r"^\s*[-*]\s*\*\*([^:*]+):?\*\*:?\s*(.*)$")
 LEVEL = re.compile(r"^\s*[-*]?\s*\*\*?(Unit|E2E)\*?\*?:?\s*(.*)$", re.IGNORECASE)
 TABLE_ROW = re.compile(r"^\s*\|(.+)\|\s*$")
 TABLE_RULE = re.compile(r"^\s*\|[\s:|-]+\|?\s*$")
-TODO_REF = re.compile(r"\bTODO-(\d+)\b")
+# A TODO id after `TODO-`: the global `18`, a split `18.2`, or the phase form `P7-1` and `P7-1.1`.
+TODO_ID = r"(?:P\d+-)?\d+(?:\.\d+)*"
+TODO_REF = re.compile(rf"\bTODO-({TODO_ID})\b")
 PROGRESS = re.compile(r"^(\d+)\s*/\s*(\d+)$")
 CODE_CALL = re.compile(r"`[A-Za-z_][\w.]*\([^`]*\)`")
 LANDED = re.compile(r"^\s*[`*]*(yes|no)\b", re.IGNORECASE)
@@ -95,16 +97,21 @@ def table_header(lines):
     return []
 
 
+def todo_order(todo_id):
+    """Sort key: the global ids first, then the phase ids, each by its numbers."""
+    return (todo_id.startswith("P"), tuple(int(x) for x in re.findall(r"\d+", todo_id)))
+
+
 def ledger_rows(notes):
-    """The TODO numbers spec.md's ledger declares — None when it has no ledger."""
+    """The TODO ids spec.md's ledger declares — None when it has no ledger."""
     lines = read(os.path.join(notes, "spec.md"))
     if lines is None:
         return None
-    found = {int(m.group(1)) for m in
-             (re.match(r"^#{3,4} +TODO-(\d+)\b", l) for l in lines) if m}
+    found = {m.group(1) for m in
+             (re.match(rf"^#{{3,4}} +TODO-({TODO_ID})\b", l) for l in lines) if m}
     if not found:
-        found = {int(m.group(1)) for m in
-                 (re.match(r"^\s*\|\s*\**TODO-(\d+)", l) for l in lines) if m}
+        found = {m.group(1) for m in
+                 (re.match(rf"^\s*\|\s*\**TODO-({TODO_ID})\b", l) for l in lines) if m}
     return found or None
 
 
@@ -242,10 +249,10 @@ def todo_pairs(notes):
     root = todos if os.path.isdir(todos) else notes
     pairs = {}
     for name in sorted(os.listdir(root)):
-        m = re.fullmatch(r"TODO-(\d+)(?:\.(agent|test))?\.md", name)
+        m = re.fullmatch(rf"TODO-({TODO_ID})(?:\.(agent|test))?\.md", name)
         if not m:
             continue
-        n = int(m.group(1))
+        n = m.group(1)
         slot = m.group(2) or "human"
         pairs.setdefault(n, {})[slot] = os.path.join(root, name)
     return pairs
@@ -353,9 +360,9 @@ def check_spec(notes, pairs, f):
         if len(cells) <= col:
             continue
         wave = cells[0]
-        for n in {int(x) for x in TODO_REF.findall(cells[col])}:
+        for n in set(TODO_REF.findall(cells[col])):
             placed.setdefault(n, []).append(wave)
-    for n in sorted(pairs):
+    for n in sorted(pairs, key=todo_order):
         waves = placed.get(n, [])
         if not waves:
             f.fail(plan, f"TODO-{n}", "in no wave", "add it to the wave table")
@@ -380,7 +387,7 @@ def check_pairs_exist(notes, pairs, f):
     if not pairs:
         f.fail(row, notes, "no TODO-N.md found", "write the ledger rows")
         return
-    for n in sorted(pairs):
+    for n in sorted(pairs, key=todo_order):
         if "human" not in pairs[n]:
             f.fail(row, f"TODO-{n}", "agent half with no human half", "the work nobody approved")
         if "agent" not in pairs[n]:
@@ -390,9 +397,9 @@ def check_pairs_exist(notes, pairs, f):
     ledger = ledger_rows(notes)
     if ledger is None:
         return
-    for missing in sorted(ledger - set(pairs)):
+    for missing in sorted(ledger - set(pairs), key=todo_order):
         f.fail(row, f"TODO-{missing}", "ledger row with no pair on disk", "write the pair, or drop the row")
-    for extra in sorted(set(pairs) - ledger):
+    for extra in sorted(set(pairs) - ledger, key=todo_order):
         f.fail(row, f"TODO-{extra}", "pair on disk with no ledger row", "add the row, or delete the pair")
 
 
@@ -425,9 +432,9 @@ def check_human(n, path, lines, pairs, f, checks):
         if kind not in TYPES:
             f.fail(row, label, f"type `{kind}` outside {sorted(TYPES)}", "pick one change kind")
     for ref in TODO_REF.findall(fm.get("depends_on", "")):
-        if int(ref) not in pairs:
+        if ref not in pairs:
             f.fail(row, label, f"depends_on names TODO-{ref}, which is not in the ledger", "fix the edge")
-        if int(ref) == n:
+        if ref == n:
             f.fail(row, label, "depends_on names itself", "remove the edge")
 
     row = checks["B4"]
@@ -459,7 +466,7 @@ def check_human(n, path, lines, pairs, f, checks):
                 f.fail(row, label, f"`## Deviations` row {i} has no Why: {cells[0]}",
                        "write the reason the approved version lost in the Why column")
     tail = [l for l in body if l.strip()]
-    if not tail or "TODO-%d.agent.md" % n not in tail[-1]:
+    if not tail or f"TODO-{n}.agent.md" not in tail[-1]:
         f.fail(row, label, "last line is not the link to the agent half",
                f"**Agent:** [TODO-{n}.agent.md](TODO-{n}.agent.md)")
     if not any(f"TODO-{n}.test.md" in l for l in tail[-3:]):
@@ -713,7 +720,7 @@ def check_tests(n, path, lines, pairs, f, checks):
                 f.fail(row, label, f"Autotest {key}: `none` with no concrete reason — `{head[:60]}`",
                        "name what makes the level impossible")
             for ref in TODO_REF.findall(head):
-                if int(ref) not in pairs:
+                if ref not in pairs:
                     f.fail(row, label, f"Autotest {key} defers to TODO-{ref}, which is not in the ledger", "")
             continue
         keys = {m.group(1).strip().lower() for m in
@@ -910,7 +917,7 @@ def run(notes, as_json=False, quiet=False):
         "B11": f.check("B11", "increment progress — `<done>/<total>`, total matches `## Increments`, done matches the Landed markers and fits status"),
         "B14": f.check("B14", "size — S/M/L, matching the file and increment counts"),
     }
-    for n in sorted(pairs):
+    for n in sorted(pairs, key=todo_order):
         human, agent = pairs[n].get("human"), pairs[n].get("agent")
         if human:
             lines = read(human) or []

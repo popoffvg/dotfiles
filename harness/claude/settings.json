@@ -5,6 +5,7 @@
     "PROMPT_RISK_LOG_DIR": "~/.claude/harness-dev/reads",
     "SHELL": "/opt/nanobrew/prefix/bin/bash"
   },
+  "model": "opus",
   "permissions": {
     "allow": [
       "Bash(ssh openclaw *)",
@@ -20,6 +21,8 @@
       "Bash(rg *)",
       "Read(~/Documents/git/mil/**)",
       "Edit(~/Documents/git/mil/**)",
+      "Read(//Volumes/MiData/**)",
+      "Edit(//Volumes/MiData/**)",
       "Bash(tee:*)",
       "Bash(PATH=\"/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH\" grep:*)",
       "Read(~/ctx/insights/**)",
@@ -365,6 +368,7 @@
     "smart-commit@local-plugins": true,
     "prompt-risk@prompt-risk": true,
     "annotate@annotate": false,
+    "annotate-last@annotate-last": true,
     "side-chat@side-chat": true,
     "pins@pins": true,
     "compact-ask@compact-ask": true,
@@ -432,6 +436,13 @@
       },
       "autoUpdate": true
     },
+    "annotate-last": {
+      "source": {
+        "source": "github",
+        "repo": "popoffvg/annotate-last"
+      },
+      "autoUpdate": true
+    },
     "side-chat": {
       "source": {
         "source": "github",
@@ -487,7 +498,9 @@
         "~/.cache",
         "~/Library/Caches",
         "~/ctx",
-        "~/go"
+        "~/go",
+        "~/.reviewrules",
+        "//Volumes/MiData"
       ]
     },
     "allowedCommands": [

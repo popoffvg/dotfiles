@@ -15,6 +15,8 @@ set -euo pipefail
 
 MODE="${1:-}"
 INPUT=$(cat)
+# A TODO id after `TODO-`: the global `18`, a split `18.2`, or the phase form `P7-1` and `P7-1.1`.
+TODO_ID='(P[0-9]+-)?[0-9]+(\.[0-9]+)*'
 field() { echo "$INPUT" | jq -r "$1 // \"\"" 2>/dev/null || true; }
 
 SESSION=$(field .session_id)
@@ -93,14 +95,14 @@ reminder() {
 
 case "$MODE" in
   prompt)
-    n=$(field .prompt | grep -oE 'impl[[:space:]]+TODO-[0-9]+' | head -1 | grep -oE '[0-9]+$' || true)
+    n=$(field .prompt | grep -oE "impl[[:space:]]+TODO-$TODO_ID" | head -1 | sed -E 's/.*TODO-//' || true)
     [[ -n "$n" ]] && stamp_session "$n"
     reminder
     ;;
   skill)
     skill=$(field .tool_input.skill)
     case "$skill" in code|wm:code|wm:code:impl|impl|wm:impl|wm-code-impl) ;; *) exit 0 ;; esac
-    n=$(field .tool_input.args | grep -oE 'TODO-[0-9]+' | head -1 | grep -oE '[0-9]+$' || true)
+    n=$(field .tool_input.args | grep -oE "TODO-$TODO_ID" | head -1 | sed -E 's/.*TODO-//' || true)
     if [[ -n "$n" ]] && { [[ "$skill" == *impl* ]] || field .tool_input.args | grep -qE '^[[:space:]]*impl'; }; then
       stamp_session "$n"
     fi
