@@ -1,6 +1,6 @@
 {
   "name": "effort-cycle",
-  "version": "0.2.0",
-  "description": "Shift+Tab cycles the effort of the main model requests: low, medium, high, xhigh, max, then low again",
+  "version": "0.3.0",
+  "description": "Ctrl+X E cycles the effort of the main model requests: low, medium, high, xhigh, max, then low again",
   "types": "./types/index.d.ts"
 }

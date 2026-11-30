@@ -9,8 +9,8 @@ const NEXT_EFFORT: Readonly<Record<ModelEffort, ModelEffort>> = {
   max: 'low',
 }
 
-// keybindings.json binds shift+tab to this action; its engine handler mounts only in the diff panel.
-const SHIFT_TAB_ACTION = 'app:cycleDiffBase'
+// keybindings.json binds the ctrl+x e chord to this action. A mod Button gets a chord, never a single modified key.
+const CYCLE_KEY_ACTION = 'app:cycleDiffBase'
 
 const level = atom({ plugin: 'effort-cycle', key: 'level' } as const, null)
 
@@ -23,7 +23,7 @@ export const register: Register = on => {
       <Button
         key="effort"
         plain
-        action={SHIFT_TAB_ACTION}
+        action={CYCLE_KEY_ACTION}
         label={`effort ${current ?? 'session'}`}
         onPress={() => update($, level, nextEffort)}
       />

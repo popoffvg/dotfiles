@@ -7,7 +7,7 @@
       "bindings": {
         "ctrl+x tab": null,
         "meta+m": "abovePrompt:focus",
-        "shift+tab": "app:cycleDiffBase"
+        "ctrl+x e": "app:cycleDiffBase"
       }
     }
   ]
