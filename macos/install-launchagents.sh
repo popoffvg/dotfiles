@@ -13,6 +13,8 @@ for plist in "$src_dir"/*.plist; do
   label=$(basename "$plist" .plist)
   cp "$plist" "$dest_dir/"
   launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true
+  # bootout returns before the job is gone; an early bootstrap fails with error 5.
+  while launchctl print "gui/$(id -u)/$label" >/dev/null 2>&1; do sleep 0.2; done
   launchctl bootstrap "gui/$(id -u)" "$dest_dir/$(basename "$plist")"
   echo "loaded $label"
 done

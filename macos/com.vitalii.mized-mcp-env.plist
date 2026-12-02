@@ -4,12 +4,12 @@
 <dict>
   <key>Label</key>
   <string>com.vitalii.mized-mcp-env</string>
-  <!-- miZed starts its MCP server only when MIZED_MCP_ADDRESS_FILE is in its start environment. It reads the variable before the login shell environment loads. -->
+  <!-- miZed starts its MCP server only when MIZED_MCP_ADDRESS_FILE is in its start environment. macOS can reopen miZed at login before this agent runs; the script restarts that young copy. -->
   <key>ProgramArguments</key>
   <array>
     <string>/bin/sh</string>
     <string>-c</string>
-    <string>launchctl setenv MIZED_MCP_ADDRESS_FILE "$HOME/.mized-mcp-address"</string>
+    <string>exec "$HOME/git/dotfiles/macos/mized-mcp-launch.sh"</string>
   </array>
   <key>RunAtLoad</key>
   <true/>

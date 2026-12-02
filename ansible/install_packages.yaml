@@ -334,6 +334,13 @@
         chdir: "{{ dotfiles_dir }}/macos"
       changed_when: false
 
+    - name: Install LaunchAgents
+      ansible.builtin.command:
+        cmd: ./install-launchagents.sh
+        chdir: "{{ dotfiles_dir }}/macos"
+      changed_when: false
+      tags: launchagents
+
     # --- Symlinks: home ---
     - name: Symlink dotfiles to home
       ansible.builtin.file:
