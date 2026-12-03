@@ -199,3 +199,5 @@ unset _dj_w _dj_orig
 
 # Added by Kiri: its docker and kiri commands (kiri setup --uninstall removes this)
 case ":$PATH:" in *":$HOME/.kiri/bin:"*) ;; *) export PATH="$PATH:$HOME/.kiri/bin" ;; esac
+
+source /Users/popoffvg/Library/Application\ Support/org.dystroy.broot/launcher/bash/br

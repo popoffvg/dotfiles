@@ -237,13 +237,13 @@
       "allow_unsandboxed": false
     },
     "expand_terminal_card": false,
-    // miZed only. MIZED=1 tells an agent that it runs in miZed and can reach the mized MCP server.
-    "terminal_init_command": "MIZED=1 ~/.claude/scripts/claudex",
+    // miZed sets MIZED and MIZED_MCP_ADRESS in its terminal environment.
+    "terminal_init_command": "~/.claude/scripts/claudex",
     "terminal_agent_commands": {
-      "claude": "MIZED=1 claude",
-      "codex": "MIZED=1 codex --no-daemon",
-      "pi": "MIZED=1 pi",
-      "opencode": "MIZED=1 opencode",
+      "claude": "claude",
+      "codex": "codex --no-daemon",
+      "pi": "pi",
+      "opencode": "opencode",
     },
     "commit_message_model": {
       "provider": "zed.dev",
