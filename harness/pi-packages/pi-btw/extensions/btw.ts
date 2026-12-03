@@ -13,6 +13,7 @@ import {
   type ExtensionCommandContext,
   type ExtensionContext,
   type ResourceLoader,
+  type SlashCommandInfo,
 } from "@earendil-works/pi-coding-agent";
 import {
   type AssistantMessage,
@@ -23,6 +24,7 @@ import {
 import {
   Box,
   Container,
+  fuzzyFilter,
   Input,
   Key,
   Markdown,
@@ -39,7 +41,7 @@ import {
   type OverlayOptions,
   type TUI,
 } from "@earendil-works/pi-tui";
-import { loadBtwExtensionResources, readBtwExtensionSources } from "./btw-extension-tools";
+import { loadBtwExtensionResources, loadBtwSkillResources, readBtwExtensionSources } from "./btw-extension-tools";
 
 const BTW_MESSAGE_TYPE = "btw-note";
 const BTW_ENTRY_TYPE = "btw-thread-entry";
@@ -304,6 +306,7 @@ function createBtwResourceLoader(
   tools: readonly string[] | (() => readonly string[]),
   appendSystemPrompt: string[] = [BTW_SYSTEM_PROMPT],
   extensionResources?: ResourceLoader,
+  skillResources?: ResourceLoader,
 ): ResourceLoader {
   const extensionsResult = extensionResources?.getExtensions() ?? { extensions: [], errors: [], runtime: createExtensionRuntime() };
   const systemPrompt = stripDynamicSystemPromptFooter(ctx.getSystemPrompt());
@@ -326,8 +329,8 @@ function createBtwResourceLoader(
 
   const resourceLoader: ResourceLoader = {
     getExtensions: () => extensionsResult,
-    getSkills: () => ({ skills: [], diagnostics: [] }),
-    getPrompts: () => ({ prompts: [], diagnostics: [] }),
+    getSkills: () => skillResources?.getSkills() ?? { skills: [], diagnostics: [] },
+    getPrompts: () => skillResources?.getPrompts() ?? { prompts: [], diagnostics: [] },
     getThemes: () => ({ themes: [], diagnostics: [] }),
     getAgentsFiles: () => ({ agentsFiles: [] }),
     getSystemPrompt: () => systemPrompt,
@@ -1157,7 +1160,7 @@ function canRenderBtwOverlay(ctx: ExtensionContext | ExtensionCommandContext): b
 
 function notifyInlineQuestionRequired(
   ctx: ExtensionCommandContext,
-  command: "/btw" | "/btw:tangent" | "/btw:new" | "/btw:ask",
+  command: "/btw" | "/side" | "/btw:tangent" | "/btw:new" | "/btw:ask",
 ): void {
   notify(ctx, `${command} cannot open its composer outside Pi's TUI. Pass the question inline instead.`, "warning");
 }
@@ -1170,10 +1173,14 @@ function notify(ctx: ExtensionContext | ExtensionCommandContext, message: string
 
 /** Fixed overlay rows outside the transcript viewport (must match render() structure). */
 const BTW_OVERLAY_CHROME_LINES = 9;
+const BTW_SUGGESTION_LIMIT = 6;
 
 function getOverlayTitle(mode: BtwThreadMode): string {
   if (mode === "tangent") {
     return "BTW tangent";
+  }
+  if (mode === "contextual") {
+    return "Side";
   }
   return "BTW";
 }
@@ -1193,6 +1200,9 @@ class BtwOverlayComponent extends Container implements Focusable {
   private readonly onDismissCallback: () => void;
   private readonly onUnfocusCallback: () => void;
   private readonly onToggleWidthCallback: () => void;
+  private readonly getCommands: () => SlashCommandInfo[];
+  private suggestions: SlashCommandInfo[] = [];
+  private selectedSuggestion = 0;
   private readonly tui: TUI;
   private readonly theme: ExtensionContext["ui"]["theme"];
   private readonly markdownTheme: MarkdownTheme;
@@ -1229,8 +1239,10 @@ class BtwOverlayComponent extends Container implements Focusable {
     onDismiss: () => void,
     onUnfocus: () => void,
     onToggleWidth: () => void,
+    getCommands: () => SlashCommandInfo[],
   ) {
     super();
+    this.getCommands = getCommands;
     this.tui = tui;
     this.theme = theme;
     this.markdownTheme = getMarkdownTheme();
@@ -1253,6 +1265,9 @@ class BtwOverlayComponent extends Container implements Focusable {
 
     this.input = new Input();
     this.input.onSubmit = (value) => {
+      if (this.applySuggestion()) {
+        return;
+      }
       this.followTranscript = true;
       this.onSubmitCallback(value);
     };
@@ -1383,6 +1398,20 @@ class BtwOverlayComponent extends Container implements Focusable {
       return;
     }
 
+    if (this.suggestions.length > 0) {
+      if (matchesKey(data, Key.up) || matchesKey(data, Key.down)) {
+        const step = matchesKey(data, Key.up) ? -1 : 1;
+        const count = this.suggestions.length;
+        this.selectedSuggestion = (this.selectedSuggestion + step + count) % count;
+        this.tui.requestRender();
+        return;
+      }
+      if (matchesKey(data, Key.tab)) {
+        this.applySuggestion();
+        return;
+      }
+    }
+
     if (matchesKey(data, Key.pageUp) || matchesKey(data, Key.up)) {
       const step = matchesKey(data, Key.pageUp) ? Math.max(1, this.transcriptViewportHeight - 1) : 1;
       this.scrollTranscript(-step);
@@ -1396,6 +1425,35 @@ class BtwOverlayComponent extends Container implements Focusable {
     }
 
     this.input.handleInput(data);
+    this.updateSuggestions();
+  }
+
+  private updateSuggestions(): void {
+    const match = this.getMode() === "readonly" ? null : this.input.getValue().match(/^\/(\S*)$/);
+    const commands = this.getCommands().filter((command) => command.source !== "extension");
+    this.suggestions = match ? fuzzyFilter(commands, match[1], (command) => command.name).slice(0, BTW_SUGGESTION_LIMIT) : [];
+    this.selectedSuggestion = Math.min(this.selectedSuggestion, Math.max(0, this.suggestions.length - 1));
+  }
+
+  private applySuggestion(): boolean {
+    const command = this.suggestions[this.selectedSuggestion];
+    if (!command) {
+      return false;
+    }
+    this.input.setValue(`/${command.name} `);
+    this.suggestions = [];
+    this.selectedSuggestion = 0;
+    this.tui.requestRender();
+    return true;
+  }
+
+  private suggestionLines(innerWidth: number): string[] {
+    return this.suggestions.map((command, index) => {
+      const selected = index === this.selectedSuggestion;
+      const name = `${selected ? "→ " : "  "}/${command.name}`;
+      const description = command.description ? `  ${this.theme.fg("dim", command.description)}` : "";
+      return this.frameLine(`${selected ? this.theme.fg("accent", name) : name}${description}`, innerWidth);
+    });
   }
 
   private inputFrameLine(dialogWidth: number): string {
@@ -1436,7 +1494,7 @@ class BtwOverlayComponent extends Container implements Focusable {
     const transcriptLines = this.wrapTranscript(innerWidth);
     const dialogHeight = this.getDialogHeight();
     const chromeHeight = BTW_OVERLAY_CHROME_LINES;
-    const transcriptHeight = Math.max(6, dialogHeight - chromeHeight);
+    const transcriptHeight = Math.max(6, dialogHeight - chromeHeight - this.suggestions.length);
     this.transcriptViewportHeight = transcriptHeight;
 
     const maxScroll = Math.max(0, transcriptLines.length - transcriptHeight);
@@ -1476,6 +1534,7 @@ class BtwOverlayComponent extends Container implements Focusable {
 
     lines.push(this.ruleLine(innerWidth));
     lines.push(this.frameLine(this.theme.fg("warning", this.statusTextValue.trim()), innerWidth));
+    lines.push(...this.suggestionLines(innerWidth));
     lines.push(this.inputFrameLine(dialogWidth));
     lines.push(this.frameLine(this.theme.fg("dim", this.hintsTextValue.trim()), innerWidth));
     lines.push(this.borderLine(innerWidth, "bottom"));
@@ -1485,6 +1544,7 @@ class BtwOverlayComponent extends Container implements Focusable {
 
   setDraft(value: string): void {
     this.input.setValue(value);
+    this.updateSuggestions();
     this.tui.requestRender();
   }
 
@@ -1912,6 +1972,7 @@ export default function (pi: ExtensionAPI) {
         ...pi.getCommands().flatMap((command) => command.sourceInfo ? [command.sourceInfo.path] : []),
       ],
     }) : undefined;
+    const skillResources = mode === "readonly" ? undefined : await loadBtwSkillResources({ cwd: ctx.cwd, agentDir });
     const sessionManager = SessionManager.inMemory(ctx.cwd);
     const { messages: seedMessages, sideThreadStartIndex } = buildBtwSeedState(ctx, pendingThread, mode, settings.model);
 
@@ -1934,7 +1995,7 @@ export default function (pi: ExtensionAPI) {
       // when a provider package (Cursor) is loaded for the child ModelRuntime.
       ...(extensionResources && mode !== "readonly" ? { noTools: "builtin" as const } : { tools: [...builtinTools] }),
       resourceLoader: createBtwResourceLoader(
-        ctx, () => childSession?.getActiveToolNames() ?? builtinTools, [BTW_SYSTEM_PROMPT], extensionResources,
+        ctx, () => childSession?.getActiveToolNames() ?? builtinTools, [BTW_SYSTEM_PROMPT], extensionResources, skillResources,
       ),
     };
     const { session, extensionsResult } = await createAgentSession(sessionOptions);
@@ -2087,6 +2148,7 @@ export default function (pi: ExtensionAPI) {
             () => {
               void toggleOverlayWidth(ctx);
             },
+            () => pi.getCommands(),
           );
 
           overlay.focused = runtime.handle?.isFocused() ?? true;
@@ -2154,6 +2216,26 @@ export default function (pi: ExtensionAPI) {
       }
 
       await runBtw(ctx, question, save, "readonly");
+      return true;
+    }
+
+    if (name === "side") {
+      const { question, save } = parseBtwArgs(trimmedArgs);
+      if (!question && !canRenderBtwOverlay(ctx)) {
+        notifyInlineQuestionRequired(ctx, "/side");
+        return true;
+      }
+      if (pendingMode !== "contextual") {
+        await resetThread(ctx, true, "contextual");
+      }
+
+      if (!question) {
+        await ensureBtwSession(ctx, "contextual");
+        await ensureOverlay(ctx);
+        return true;
+      }
+
+      await runBtw(ctx, question, save, "contextual");
       return true;
     }
 
@@ -2437,7 +2519,7 @@ export default function (pi: ExtensionAPI) {
         lastResetIndex = i;
         const details = (branch[i] as unknown as { data?: BtwResetDetails }).data;
         const restored = details?.mode ?? "readonly";
-        pendingMode = restored === "contextual" ? "readonly" : restored;
+        pendingMode = restored;
       }
     }
 
@@ -2842,9 +2924,9 @@ export default function (pi: ExtensionAPI) {
   });
 
   pi.registerCommand("side", {
-    description: "Alias for /btw: continue a tool-free side conversation; the overlay streams the answer text.",
+    description: "Continue a side session with the main-session context, the coding tools, the skills, and the prompt templates.",
     handler: async (args, ctx) => {
-      await dispatchBtwCommand("btw", args, ctx);
+      await dispatchBtwCommand("side", args, ctx);
     },
   });
 

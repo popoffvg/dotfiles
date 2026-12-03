@@ -1,6 +1,6 @@
 # pi-btw (dotfiles fork)
 
-Local copy of `npm:pi-btw@0.7.1`. **`/btw` and `/side` are a tool-free overlay**: they stream the answer text only (no thinking, tools, or badges). Thinking defaults to off so a short question does not sit in a thinking stream. `/btw:tangent` still has the full coding toolset. `/btw:ask` is the same tool-free thread.
+Local copy of `npm:pi-btw@0.7.1`. **`/btw` is a tool-free overlay**: it streams the answer text only (no thinking, tools, or badges). **`/side` is a full side session** with the main-session context, the coding tools, the skills, and the prompt templates. Thinking defaults to off so a short question does not sit in a thinking stream. `/btw:tangent` still has the full coding toolset. `/btw:ask` is the same tool-free thread.
 
 Cursor models use a child-owned `pi-cursor-sdk` binding. The parent Cursor provider is not copied onto the overlay session.
 
@@ -92,9 +92,10 @@ pi install /absolute/path/to/pi-btw
 
 ### `/side [--save] <question>`
 
-- alias for `/btw`, matching the equivalent command in Codex
-- shares the same thread, overlay, persistence, model, and thinking settings as `/btw`
-- `/btw` stays canonical; lifecycle commands remain under the `/btw:*` namespace, so there is no `/side:new` or `/side:clear`
+- a full side session: it inherits the main-session conversation, and has the coding tools (`read`, `bash`, `edit`, `write`), the extensions from `btw.json`, the skills, and the prompt templates of the main session
+- skills and prompt templates work as in the main session, for example `/side /prompt <use case>`
+- switching between `/side` and `/btw` clears the previous side thread, so the modes do not mix
+- lifecycle commands stay under the `/btw:*` namespace, so there is no `/side:new` or `/side:clear`
 
 ## Overlay controls
 

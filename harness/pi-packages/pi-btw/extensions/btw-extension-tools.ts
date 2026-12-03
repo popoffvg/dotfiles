@@ -65,6 +65,20 @@ async function canonicalPath(path: string): Promise<string> {
   }
 }
 
+/** The parent's skills and prompt templates; context files already sit in the copied system prompt. */
+export async function loadBtwSkillResources(options: { cwd: string; agentDir: string }): Promise<ResourceLoader> {
+  const loader = new DefaultResourceLoader({
+    cwd: options.cwd,
+    agentDir: options.agentDir,
+    settingsManager: SettingsManager.create(options.cwd, options.agentDir),
+    noExtensions: true,
+    noThemes: true,
+    noContextFiles: true,
+  });
+  await loader.reload();
+  return loader;
+}
+
 /**
  * Resolve the allowlist before running any extension factories. Remote packages
  * have a BTW-owned install root so Pi's factory cache cannot reuse the parent's
