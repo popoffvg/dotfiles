@@ -1,0 +1,12 @@
+{
+  "installs": {
+    "hunk-gh-review": {
+      "source": "phl28/hunk-gh-review",
+      "kind": "git",
+      "cloneUrl": "https://github.com/phl28/hunk-gh-review",
+      "commit": "d1415964b0a70ad59fd4d6cfc49a958c944ffb62",
+      "installedAt": "2026-12-03T22:32:01.599Z",
+      "updatedAt": "2026-12-03T22:32:01.599Z"
+    }
+  }
+}
