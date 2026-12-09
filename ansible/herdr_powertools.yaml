@@ -45,6 +45,10 @@
       loop:
         - path: layouts/herdr-powertools.json
           source: "{{ herdr_powertools_checkout }}"
+        - path: layouts/project-sessions.json
+          source: "{{ dotfiles_dir }}/.config/herdr-app"
+        - path: mods/project-sessions/
+          source: "{{ dotfiles_dir }}/.config/herdr-app"
         - path: settings.json
           source: "{{ dotfiles_dir }}/.config/herdr-app"
         - path: external-apps.json

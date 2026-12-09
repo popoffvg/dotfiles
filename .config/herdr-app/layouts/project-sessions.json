@@ -66,17 +66,6 @@
       "resizable": false,
       "children": [
         {
-          "id": "tabs",
-          "type": "block",
-          "size": {
-            "px": 42
-          },
-          "window_drag": true,
-          "content": {
-            "mod": "tabs"
-          }
-        },
-        {
           "id": "work-body",
           "type": "row",
           "padding": 8,

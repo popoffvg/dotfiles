@@ -1,6 +1,5 @@
 font-family = "FiraCode Nerd Font"
 
-keybind = global:cmd+grave_accent=toggle_quick_terminal
 keybind = cmd+k=text:\x02
 
 # Pane navigation (aligned with VS Code ctrl+arrow)
@@ -26,3 +25,9 @@ macos-titlebar-style = tabs
 cursor-style = bar
 cursor-style-blink = true
 cursor-invert-fg-bg = true
+
+# Persistent quick terminal
+initial-window = false
+quit-after-last-window-closed = false
+keybind = global:cmd+,=toggle_quick_terminal
+quick-terminal-position = center
