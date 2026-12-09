@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Format the ```ts/```typescript code blocks inside a todos/TODO-N*.md file.
+"""Format the ```ts/```typescript code blocks inside a stream-<s>-<slug>/todos/TODO-S<s>-<n>*.md file.
 
-In practice that is the human half, `TODO-N.md`, which owns `## Increments` and so
+In practice that is the human half, `TODO-S<s>-<n>.md`, which owns `## Increments` and so
 every TS block; the agent half and the test file have no code block to format. All
 three are accepted, so the hook needs no knowledge of the split.
 
@@ -14,7 +14,7 @@ and all markdown are left untouched.
 Prettier resolution: nearest project `node_modules/.bin/prettier` (honours the
 repo's .prettierrc), else `npx --yes prettier@3`.
 
-usage: format-todo.py <todos/TODO-N*.md>
+usage: format-todo.py <stream-<s>-<slug>/todos/TODO-S<s>-<n>*.md>
 Tool index — every .notes tool and its flags: wm:TOOLS.md
 """
 import os

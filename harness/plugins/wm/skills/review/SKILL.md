@@ -25,7 +25,7 @@ diff. The run, the rule sources, the exit codes, the report files, and how a FAI
 | `todo` | Run reviewrules over the commits of one TODO against the same rules. `/code auto` and `/code impl` run it per TODO and per increment. | `commands/sub-todo.md` |
 | `help` | This page. | `SKILL.md` |
 
-Pick `todo` when a `<notes-dir>/todos/TODO-N.md` covers the diff, `diff` when none does.
+Pick `todo` when a `<notes-dir>/stream-<s>-<slug>/todos/TODO-N.md` covers the diff, `diff` when none does.
 
 ## Examples
 

@@ -3,8 +3,9 @@
 
 A session belongs to the task when its project folder name contains MATCH. A headless session
 (`entrypoint: sdk-cli`, for example a review fork) is left out: no operator works in it.
-A session gets the TODO of its worktree folder (`todo-18-3` -> TODO-18.3); else the TODO
-that its operator prompts name most often; else `other`.
+A session in a stream worktree folder (`stream-2`) gets the TODO of that stream that its operator
+prompts name most often, else `stream S2`. Any other session gets the TODO that its operator
+prompts name most often; else `other`.
 
 Operator time: the operator prompts of all sessions in one time line. A gap of at most
 --human-gap minutes between two prompts counts as work; a longer gap counts --solo minutes.
@@ -20,8 +21,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 PROJECTS = Path.home() / ".claude" / "projects"
-TODO_IN_DIR = re.compile(r"-todo-(\d+)(?:-(\d+))?(?:-|$)")
-TODO_IN_TEXT = re.compile(r"\bTODO-(\d+(?:\.\d+)?)\b")
+STREAM_IN_DIR = re.compile(r"-stream-(\d+)(?:-|$)")
+TODO_IN_TEXT = re.compile(r"\bTODO-(S\d+-\d+)\b")
 NOISE = ("<system-reminder", "<task-notification", "<local-command", "Caveat: The messages below")
 
 
@@ -82,9 +83,12 @@ def read_session(path: Path, agent_gap: timedelta) -> dict | None:
         ((b - a) for a, b in zip(stamps, stamps[1:]) if b - a <= agent_gap),
         timedelta(),
     )
-    dir_hit = TODO_IN_DIR.search(path.parent.name)
-    if dir_hit:
-        todo = "TODO-" + dir_hit.group(1) + ("." + dir_hit.group(2) if dir_hit.group(2) else "")
+    dir_hit = STREAM_IN_DIR.search(path.parent.name)
+    stream_mentions = [n for n, _ in mentions.most_common() if dir_hit and n.startswith(f"S{dir_hit.group(1)}-")]
+    if stream_mentions:
+        todo = "TODO-" + stream_mentions[0]
+    elif dir_hit:
+        todo = f"stream S{dir_hit.group(1)}"
     elif mentions:
         todo = "TODO-" + mentions.most_common(1)[0][0]
     else:

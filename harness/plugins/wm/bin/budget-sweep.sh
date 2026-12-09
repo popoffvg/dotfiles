@@ -24,7 +24,7 @@ if [[ ! -f "$CHECK" ]]; then
 fi
 
 shopt -s nullglob
-CANDIDATES=("$NOTES/spec.md" "$NOTES"/todos/TODO-*.md)
+CANDIDATES=("$NOTES/spec.md" "$NOTES"/stream-*/todos/TODO-*.md)
 shopt -u nullglob
 
 OVER=0

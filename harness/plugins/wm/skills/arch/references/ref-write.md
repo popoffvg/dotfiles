@@ -23,9 +23,10 @@ never as a code edit.
 ├── adr/            # NNNN-slug.md — one ADR per decision or open question (format: ref-adr-format.md)
 │   └── archived/   # deprecated and superseded ADRs — kept for the trail
 ├── research/       # the research artifacts, and every fact with its source
-├── todos/          # one pair per ledger row (authored by `todo`, past the gate)
-│   ├── AGENTS.md   # the pair convention — two files per row, read order, write rules (example: examples/todos-agents.md)
-│   └── TODO-N.md + TODO-N.agent.md + TODO-N.test.md
+├── stream-<s>-<slug>/  # one folder per stream of the ledger (§ Streams)
+│   └── todos/          # one pair per ledger row of this stream (authored by `todo`, past the gate)
+│       ├── AGENTS.md   # the pair convention — two files per row, read order, write rules (example: examples/todos-agents.md)
+│       └── TODO-S<s>-<n>.md + TODO-S<s>-<n>.agent.md + TODO-S<s>-<n>.test.md
 ├── .reviewrules/   # config.json — the ADR rules for reviewrules, written by `wm-constraints.py --reviewrules` before each review
 └── review/         # <target>/report.md + reviewrules.json + reviewrules.log — one dir per judged target (written by the `review` run)
 ```
@@ -38,10 +39,10 @@ never as a code edit.
 
 - **`spec.md`** is read by humans + the audit — the **target picture** plus the **ledger** plus the **Plan**. No bodies, no checkboxes, no file paths.
 - **Decisions and open questions are not spec sections.** Every choice and every unresolved question is an ADR in `adr/`, and every fact sits in the research artifact that established it — `spec.md` has no `Design Decisions` and no `Open Questions` section, and the Plan carries no decision-trail table. One place per decision; `spec.md` says what the world will look like, `adr/` says why.
-- **ledger** = the TODO List, an index of **outcomes**, one `#### TODO-N` entry each (the line roster: § Spec-Readiness Checklist). The outcome is the discussion object — the user aligns on outcomes here before any body exists. Unclear or contested outcome → the spec is not ready. An outcome the user cannot *read* is contested by default, which is what `Concretely` exists to prevent (§ spec.md shape).
-- **`CONCEPTS.md`** carries every diagram — app architecture, data flow, and the flow this work changes — drawn with the `show-me` skill. It is the human's first read, and `spec.md` carries no diagram. Written when a picture changes a layer, a wave, or where a row splits; a change with no structure to draw has none (example: `examples/concepts.md`).
+- **ledger** = the TODO List, an index of **outcomes** grouped by stream, one `#### TODO-S<s>-<n>` entry each (the line roster: § Spec-Readiness Checklist). The outcome is the discussion object — the user aligns on outcomes here before any body exists. Unclear or contested outcome → the spec is not ready. An outcome the user cannot *read* is contested by default, which is what `Concretely` exists to prevent (§ spec.md shape).
+- **`CONCEPTS.md`** carries every diagram — app architecture, data flow, and the flow this work changes — drawn with the `show-me` skill. It is the human's first read, and `spec.md` carries no diagram. Written when a picture changes a layer, a stream, or where a row splits; a change with no structure to draw has none (example: `examples/concepts.md`).
 - **`PATTERNS.md`** is read by the implementer, not the human — the patterns and reference files a TODO's increments follow. `spec.md` mentions `@PATTERNS.md` and carries none of the content.
-- **`todos/TODO-N.md` + `todos/TODO-N.agent.md`** are one **pair** per ledger row, split by audience: `TODO-N.md` is the human's gate read, and `TODO-N.agent.md` is the context-free {medium} implementer's. `todos/TODO-N.test.md` holds the row's `## Autotest` alone. What each file holds and its budget: `sub-todo.md` § One ledger row, three files. Written in two stages with a human gate between them (`sub-todo.md` § Execution); all three are renumbered and deleted together. Owned by `todo` (`sub-todo.md`). `todos/AGENTS.md` states the pair convention for any agent entering the folder — scaffolded with the folder by `new` Step 0, written once, never rewritten (example: `examples/todos-agents.md`).
+- **`todos/TODO-N.md` + `todos/TODO-N.agent.md`** are one **pair** per ledger row, split by audience: `TODO-N.md` is the human's gate read, and `TODO-N.agent.md` is the context-free {medium} implementer's. `todos/TODO-N.test.md` holds the row's `## Autotest` alone. What each file holds and its budget: `sub-todo.md` § One ledger row, three files. Written in two stages with a human gate between them (`sub-todo.md` § Execution); all three are renumbered and deleted together. Owned by `todo` (`sub-todo.md`). They live in the folder of their stream, `stream-<s>-<slug>/todos/`. Each such folder carries `AGENTS.md`, which states the pair convention for any agent entering it — copied from `examples/todos-agents.md` by `new` when it adds the stream to the ledger, written once, never rewritten.
 - **ADR** — one file per decision; its `status` (`proposed` | `approved`) is set by the operator alone (`ref-adr-format.md` § Status). An open question is a section of `QUESTIONS.md` (`ref-adr-format.md` § An open question is a section of QUESTIONS.md); filled example: `examples/questions.md`. ADRs cite each other with markdown links. Format: `ref-adr-format.md`; filled example: `examples/adr.md`.
 - History lives in the notes' jj repo (`jj log`) — `code:ref-jj-notes.md`.
 
@@ -67,7 +68,7 @@ Set by: `new` (`init → review`), `impl` (`review → impl`), `revise` (`→ re
 ### TODO lifecycle — `todos/TODO-N.md` frontmatter `status` (one per pair)
 
 ```
-todo  →  impl  →  verify  →  done
+todo  →  impl  →  verify  →  done  →  deliver
   ▲        │         │
   │        └── blocked ──┘   (dep unmet, or verify DEVIATES)
   └──────────────┘           (revise reopens a diverged TODO)
@@ -77,9 +78,10 @@ todo  →  impl  →  verify  →  done
 - `impl` — the implementer is executing it (set at `impl` start once every `depends_on` TODO is `done`).
 - `verify` — committed + autotest green; awaiting the review (`review:sub-todo.md`).
 - `done` — review passed; the ledger entry's Commit is filled with the title of the commit that holds the `main` component's `new behavior` increment.
+- `deliver` — the operator asked to deliver the TODO; a prompt with the word `deliver` sets it in TODO phase mode.
 - `blocked` — a `depends_on` TODO is not `done`, **or** the review returned FAIL / DEVIATES. Routes back to `impl`.
 
-Set by: `todo` (writes `todo`, or `blocked` if a dep is unmet), `impl` (`todo → impl`, then `→ verify` on green; `→ blocked` if a dep is unmet), the review (`verify → done` on exit 0, `→ blocked` when the budget of red runs is spent), `revise` (`→ todo` when it reopens a diverged TODO).
+Set by: `todo` (writes `todo`, or `blocked` if a dep is unmet), `impl` (`todo → impl`, then `→ verify` on green; `→ blocked` if a dep is unmet), the review (`verify → done` on exit 0, `→ blocked` when the budget of red runs is spent), `revise` (`→ todo` when it reopens a diverged TODO). The machine is the table `bin/todo-moves.tsv`; write a move with `bin/todo-move.sh set`. With `"todo_phase": true` in `<notes-dir>/settings.json`, the `guard.sh` hook refuses every other move.
 
 **The gate** sits at the spec's `review→impl` boundary. `new` produces a reviewable spec and stops; a
 human reads Goal, `adr/`, GLOSSARY.md, the ledger, and the Plan; only then does `todo` author bodies.
@@ -136,7 +138,7 @@ for that one TODO.
 | Value | What `impl` does |
 |-------|------------------|
 | `in-place` | Write into the current checkout, on the spec's `branch`. |
-| `worktree` | Create **this TODO's own** worktree first, and do every increment and commit there. |
+| `worktree` | Create **this stream's own** worktree first, and do every increment and commit there. |
 | `inherit` | **TODO only** — take the spec's value. |
 
 **Two defaults, one per level.** A missing key on `spec.md` reads as `in-place`; a missing key on a
@@ -152,19 +154,21 @@ work, or an `auto` run nobody is watching. Each tree costs a checkout and a merg
 later, so `in-place` is the answer everywhere else, and it is the answer for a ledger whose rows
 depend on each other.
 
-**`worktree` means one worktree per TODO, at both levels.** A spec on `worktree` gives every TODO it
-drives its own tree; a single TODO on `worktree` gives that one TODO its own tree. Two
-TODOs of one spec sharing a tree would put two commits in one working copy.
+**`worktree` means one worktree per stream, at both levels.** The TODOs of one stream run one after
+another, so they share one tree; two streams run at once, so each needs its own. A spec on
+`worktree` gives every stream its own tree; a single TODO on `worktree` uses the tree of its stream.
 
-**Each TODO worktree branches off the spec's `branch`** and carries a branch named for the TODO.
-Every TODO of a spec therefore starts from the same base, and the trees are siblings, not a stack.
+**Each TODO is one git-spice branch in the stack of its stream.** Load the `git-spice` skill.
+`TODO-S<s>-1` branches off the spec's `branch`; `TODO-S<s>-<n>` branches off the branch of
+`TODO-S<s>-<n-1>` (`gs branch create`). The streams are sibling stacks on the spec's `branch`.
+The same holds under `in-place`: the stack lives in the current checkout.
 
-**The tree lives in the task folder, at `<task folder>/todo-N`** — `todo-3` for TODO-3. The task folder is the directory that holds the `.notes` the session uses: the parent of `<notes-dir>` as the session names it, not the target of a `.notes` symlink. Create it with `git -C <checkout> worktree add -b <TODO branch> <task folder>/todo-N <spec branch>`, never with `wt switch --create`: `wt` puts the tree at its own path, outside the task folder. Run `mise trust` in the new tree when it has a `.mise.toml`. Copy `<checkout>/.reviewrules/` into the new tree when it exists (`cp -R <checkout>/.reviewrules <task folder>/todo-N/`): it holds the local review settings, git ignores it, so `worktree add` does not bring it, and without it `reviewrules` loads only the user rules. Add `{"path": "todo-N"}` to the `"folders"` list of every `*.code-workspace` file in the task folder: the editor starts gopls and the other language servers only for the folders in that list. Then re-root the session with `EnterWorktree`, or work through absolute paths when it is refused.
+**The tree lives in the task folder, at `<task folder>/stream-<s>`** — `stream-2` for stream S2. The task folder is the directory that holds the `.notes` the session uses: the parent of `<notes-dir>` as the session names it, not the target of a `.notes` symlink. The first TODO of the stream creates it with `git -C <checkout> worktree add --detach <task folder>/stream-<s> <spec branch>`, then `gs branch create` for its own branch; a later TODO of the stream reuses the tree. Never use `wt switch --create`: `wt` puts the tree at its own path, outside the task folder. Run `mise trust` in the new tree when it has a `.mise.toml`. Copy `<checkout>/.reviewrules/` into the new tree when it exists (`cp -R <checkout>/.reviewrules <task folder>/stream-<s>/`): it holds the local review settings, git ignores it, so `worktree add` does not bring it, and without it `reviewrules` loads only the user rules. Add `{"path": "stream-<s>"}` to the `"folders"` list of every `*.code-workspace` file in the task folder: the editor starts gopls and the other language servers only for the folders in that list. Then re-root the session with `EnterWorktree`, or work through absolute paths when it is refused.
 
-**The branch stays unmerged until the human acts.** `impl` reports the path and the branch and stops
-there; `/code squash` merges one branch back, and stacking them is the human's choice. A `depends_on`
-TODO whose dep is still unmerged starts from a base without the dep's code — merge the dep first, or
-run the dependent TODO `in-place`.
+**The stack stays unmerged until the human acts.** `impl` reports the path and the branch and stops
+there; `gs stack submit` opens one PR per TODO with the correct base. The previous TODO of the
+stream is always in the base. A cross-stream `depends_on` TODO whose dep is still unmerged starts
+from a base without the dep's code — merge the dep first, or `gs upstack onto` its branch.
 
 Where it bites: `impl:sub-impl.md` Step 3.
 
@@ -271,21 +275,42 @@ On any `new` where `spec.md` already exists, decide iteration vs. a fresh spec b
 - **No shared part** → the notes belong to unrelated work; treat this as a **new spec** — author a fresh minimal spec and set `branch` to the current branch. The prior spec is not lost: it stays in the notes jj history (`code:ref-jj-notes.md`).
 
 
-## TODO ordering and waves
+## Streams
+
+A **stream** is one user scenario covered end to end by a chain of TODOs: for snapshots, "snapshot
+create" and "snapshot restore". Each TODO ships as one PR, and the PRs of a stream are one
+git-spice stack in TODO order.
+
+1. List the user scenarios the spec delivers. Each scenario is one stream: `S1`, `S2`, … in the order
+   the human reads them. Give each a slug (`snapshot-create`). Done when every ledger outcome serves
+   exactly one scenario.
+2. For each stream, write the **Scenario** (`<actor> can <capability>`, GLOSSARY terms only) and the
+   **E2E** check that proves it through the real entry point. Which TODO lands the E2E test is a
+   choice of this spec; the stream is not done until that test passes.
+3. Number the TODOs of a stream `TODO-S<s>-1`, `TODO-S<s>-2`, … in stack order, contiguous from 1.
+   The position is the order: `TODO-S<s>-<n>` builds on `TODO-S<s>-<n-1>` and needs no `depends_on`
+   for it.
+4. Create `<notes-dir>/stream-<s>-<slug>/todos/AGENTS.md` from `examples/todos-agents.md` for each
+   new stream.
+
+A component two streams need lands in the first stream that needs it. The later stream records the
+edge as `depends_on: [TODO-S<s>-<n>]` in its first TODO that uses it.
+
+## TODO ordering inside a stream
 
 Sort so each commit touches only its own **layer** and layers below it. Dependency edges point
 upward (callers depend on callees); commits land the same direction — leaf → trunk → wiring.
 
-1. Sketch the call graph from entry to deepest dependency (use the Description / research artifacts).
+1. Sketch the call graph of the stream's scenario from entry to deepest dependency (use the Description / research artifacts).
 2. Assign each touched component a depth `Ln`: `L0` = leaf (talks to DB/RPC/OS/IdP, or an interface nothing in the change set calls); `Ln` = calls one or more `L<n`; `Lmax` = startup / `main.go` / wiring.
-3. Group outcomes into commits per layer; sort the ledger by ascending depth.
+3. Group outcomes into commits per layer; sort the rows of the stream by ascending depth.
 4. A TODO never precedes the TODO introducing a lower-layer component it depends on. If it must, merge them.
 
 
 ### Merges that fall out of this rule
 - A type split + the call site depending on the new types = **one** TODO. Two would force a dead intermediate state where the type exists but nothing populates it.
 - Wiring that branches on one config flag = **one** TODO. The branch is mechanism, not outcome.
-- An **enabler** with exactly one consumer — a shared package, an asset, a fixture, a taxonomy — is **not its own ledger row**. It is the first increments of the slice that consumes it — often a commit of its own there, by the same rule: alone it is a dead intermediate state, it cannot state an Outcome as a capability, and its `E2E` can only be `none`. Two exceptions keep it a row: it lives in **another repo**, so it cannot share the TODO's commits; or it has **two or more consumers**, where a `W1` interface row with its implementations in `W2` removes an edge (§ Waves step 4).
+- An **enabler** with exactly one consumer — a shared package, an asset, a fixture, a taxonomy — is **not its own ledger row**. It is the first increments of the slice that consumes it — often a commit of its own there, by the same rule: alone it is a dead intermediate state, it cannot state an Outcome as a capability, and its `E2E` can only be `none`. Two exceptions keep it a row: it lives in **another repo**, so it cannot share the TODO's commits; or it has **two or more consumers**, where it lands in the first stream that needs it (§ Streams).
 
 **Reject:** ordering by "easiest first" or "most visible first" — that compiles only after every TODO lands, breaking the per-TODO commit contract.
 
@@ -308,22 +333,18 @@ Each row ships as one PR. When the repo has Greptile settings, Greptile reviews 
 
 Done when every PR-level rule either shaped a row or is out of the scope of this spec, and each row a rule shaped names the rule `id` in its `Why`.
 
-### Waves — group for maximum parallelism
+### The stream table — the execution order
 
-The layer sort gives a legal order; the **wave** grouping gives the fastest one. Two TODOs run in
-the same wave when nothing forces them apart:
+The streams run in parallel; the TODOs of one stream run in stack order. Only a cross-stream edge
+holds a stream back:
 
-1. Compute the edges: TODO-B depends on TODO-A if B's **Files** include a file A creates, B calls a symbol A introduces, or B's test cannot pass until A lands. Record each edge as `depends_on` in B's frontmatter — that list, not the `Ln` order, defines the waves.
-2. `W1` = every TODO with `depends_on: []`. `Wn` = every TODO whose deps are all in earlier waves.
-3. Two TODOs in one wave must have **disjoint Files sets**. Overlapping files in one wave = two implementers editing one file; split the wave or merge the TODOs.
-4. Write the wave table into `## Plan`. Widest wave first is the goal, not an accident: prefer a split that removes an edge (e.g. add the interface in `W1`, both implementations in `W2`) over one that adds a chain.
+1. Compute the cross-stream edges: TODO-B depends on TODO-A of another stream if B's **Files** include a file A creates, B calls a symbol A introduces, or B's test cannot pass until A lands. Record each edge as `depends_on` in B's frontmatter. An edge to an earlier TODO of the same stream is implied by the position; never record it.
+2. Write the stream table into `## Plan`: one row per stream with its TODOs in stack order and the TODOs of other streams it waits for.
+3. A stream that waits for another at its first TODO is often one scenario split in two. Check if the two streams merge.
 
-**Maximize wave width when splitting.** A chain of four TODOs each depending on the last is the
-worst shape — it serializes the whole spec. If two outcomes touch different packages, they are two
-TODOs in the same wave, even when one is small. Only a real edge from step 1 justifies a later wave.
-
-`Ln` stays: it proves each edge points downward (a TODO never precedes the TODO introducing a
-lower-layer component it uses). Waves say what can run at once; layers say the edges are legal.
+`Ln` stays: it proves each edge inside a stream points downward (a TODO never precedes the TODO
+introducing a lower-layer component it uses). The stream table says what can run at once; layers
+say the edges are legal.
 
 ## Stop at the gate
 
@@ -346,18 +367,19 @@ The definition of READY. `verify` Phase 0 runs these; `new`/`revise` self-check 
 - [ ] Every deprecated and superseded ADR sits in `adr/archived/` — marked, and moved by the hook; no live ADR links to an archived one
 - [ ] **No open question in `QUESTIONS.md`** (hard block) — `~/.claude/scripts/wm-open-questions.sh <notes-dir>` exits 0. The `guard.sh` hook re-checks this the moment an edit sets `spec.md` to `status: impl`, and denies the edit
 - [ ] Every decision made while writing the spec is an ADR, recorded with the `adr` skill
-- [ ] The ledger is a list of `#### TODO-N` entries, each with `**Layer:**` / `**Outcome:**` / `**Concretely:**` (Today | After table) / `**Done when:**` / `**Commit:**` / `**Why:**` lines — no bodies, no checkboxes, no file paths
+- [ ] The ledger is a list of `### Stream S<s> — <slug>` headings, each with a `**Scenario:**` and an `**E2E:**` line, then its `#### TODO-S<s>-<n>` entries, each with `**Layer:**` / `**Outcome:**` / `**Concretely:**` (Today | After table) / `**Done when:**` / `**Commit:**` / `**Why:**` lines — no bodies, no checkboxes, no file paths
 - [ ] Every `Commit` is a ≤ 72-char imperative subject and every `Why` states the reason the commit exists
 - [ ] Every `Concretely` is a one-row **Today | After** table plus a **Done when** line, and names something that required opening the repo. A `Concretely` that paraphrases its own `Outcome` is not one
 - [ ] No bare symbol (`α`, `β`, `w_struct`, `top-k`) appears without its meaning in words at first use; no parameter is added without a `| Parameter | Default | What it moves |` row and a line on what was deliberately **not** added; a structural change carries a diagram in `CONCEPTS.md` naming what does **not** move (§ Write it for a reader who does not hold your context)
 - [ ] Every `todos/TODO-N.md` carries `increment: 0/<total>`, `<total>` = the count of its `## Increments` H3s (§ Progress) — `bin/spec-lint.py` check B11
-- [ ] `## Plan` carries the wave table; every TODO appears in exactly one wave; TODOs sharing a wave have disjoint **Files** sets and no `depends_on` between them
+- [ ] `## Plan` carries the stream table; every stream of the ledger has one row, its TODOs in stack order; every `depends_on` points to a TODO of another stream (§ The stream table — the execution order)
+- [ ] Every stream has a folder `stream-<s>-<slug>/todos/` with `AGENTS.md`, and each of its pairs sits there
 - [ ] Every outcome is a post-condition (what is true after), ≤ 25 words, no implementation nouns, GLOSSARY.md terms verbatim
 - [ ] No outcome hides two behind "and"; no two entries share an outcome
 - [ ] No row is an **enabler with one consumer** — a shared package, asset, fixture or taxonomy whose only reader is one other row belongs to that row as its first increments (§ Merges that fall out of this rule). It stays a row only for another repo, or for two or more consumers
-- [ ] Not every row defers its `E2E`: at least one row in the **first wave** proves a capability end-to-end, so the design gaps surface in `W1` rather than the last wave
+- [ ] Every stream names the TODO that lands its E2E test, and that TODO's `TODO-N.test.md` carries the test
 - [ ] When the repo has Greptile settings, every row obeys their PR-level rules, and a row a rule shaped names the rule `id` in its `Why` (§ Fit each row to the repo's PR reviewer)
-- [ ] Entries are contiguous from 1, sorted by ascending `Ln` depth; no TODO depends on a component a later TODO introduces
+- [ ] The entries of each stream are contiguous from 1, sorted by ascending `Ln` depth; no TODO depends on a component a later TODO of its stream introduces
 - [ ] Nothing was written under `todos/` during this spec pass
 - [ ] Description + Goal convey the target picture in plain language
 - [ ] Format/protocol decisions are ADRs, not deferred into bodies
@@ -366,9 +388,9 @@ The definition of READY. `verify` Phase 0 runs these; `new`/`revise` self-check 
 
 | User says | You do |
 |-----------|--------|
-| "add X" / "fix Y" | Update Description / Goal + GLOSSARY.md (the user approves each term — `code:ref-subcommand-rules.md` § Glossary), record an ADR for any choice it forces, **and** add or revise a ledger row (+ its wave). No body file — that's `todo`. |
+| "add X" / "fix Y" | Update Description / Goal + GLOSSARY.md (the user approves each term — `code:ref-subcommand-rules.md` § Glossary), record an ADR for any choice it forces, **and** add or revise a ledger row in its stream. No body file — that's `todo`. |
 | "the outcome of TODO-N should be Z" | Edit entry N; confirm it follows the outcome rules. |
-| "split TODO-N" / "merge N and M" | Rewrite the rows, renumber contiguously, recompute the `## Plan` waves. |
+| "split TODO-N" / "merge N and M" | Rewrite the rows, renumber the stream contiguously, update the `## Plan` stream table. |
 | "use approach Z" | Run the `adr` skill on it. A strategic choice becomes one ADR, no matter how many TODOs it binds; a tactical one goes where the `adr` skill sends it. |
 | "looks good" | Signal readiness. |
 | Option selection ("option A") | Execute immediately, don't re-ask. |

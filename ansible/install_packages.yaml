@@ -293,6 +293,24 @@
         creates: "{{ ansible_env.HOME }}/.local/bin/quint_evaluator"
         executable: /bin/bash
 
+    # The nb cask links only bin/terminal-browser and drops the electron/ and cli/ dirs that the wrapper runs.
+    - name: Install terminal-browser (browser in the terminal)
+      ansible.builtin.shell:
+        cmd: |
+          set -euo pipefail
+          root="{{ ansible_env.HOME }}/.local/share/terminal-browser"
+          arch="{{ 'arm64' if ansible_architecture == 'arm64' else 'x64' }}"
+          tmp=$(mktemp -d)
+          curl -fsSL -o "$tmp/tb.tgz" "https://terminal-browser.sh/install/dl/stable/v0.16.4/terminal-browser-darwin-$arch.tar.gz"
+          rm -rf "$root"
+          mkdir -p "$root" "{{ ansible_env.HOME }}/.local/bin"
+          tar -xzf "$tmp/tb.tgz" -C "$root" --strip-components 1
+          ln -sf "$root/bin/terminal-browser" "{{ ansible_env.HOME }}/.local/bin/terminal-browser"
+          rm -rf "$tmp"
+      args:
+        creates: "{{ ansible_env.HOME }}/.local/bin/terminal-browser"
+        executable: /bin/bash
+
     # No brew formula; crates.io only.
     - name: Install mdterm (terminal markdown viewer)
       ansible.builtin.shell:

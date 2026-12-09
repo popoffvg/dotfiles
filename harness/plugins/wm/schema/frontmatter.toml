@@ -5,7 +5,7 @@
 #   `*` matches the TODO number, digits only, so `TODO-*.todo` never matches `TODO-1.agent.todo`.
 # files.fields: `frontmatter` reads `key: value` lines between the `---` lines; `entry` reads
 #   `- **Key:** value` lines under each `###` heading.
-# fields.kind: `enum` (one of `values`), `text`, `todo-refs` (`[TODO-N, …]`, each file must
+# fields.kind: `enum` (one of `values`), `text`, `todo-refs` (`[TODO-S<s>-<n>, …]`, each file must
 #   exist), `progress` (`<done>/<total>`).
 
 [[files]]
@@ -100,7 +100,7 @@ key = "depends_on"
 kind = "todo-refs"
 values = []
 required = true
-doc = "The TODOs that must reach `status: done` first. Real edges only: this list computes the waves."
+doc = "The TODOs that must reach `status: done` first. Cross-stream edges only: an earlier TODO of the same stream comes first by the stack order and is not listed. The cross-stream edges fill the Waits for column of the stream table."
 
 [[fields]]
 file = "todo"

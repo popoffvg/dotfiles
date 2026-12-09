@@ -85,7 +85,7 @@ STATES = [
 FAILING_STATES = {"variant", "missing", "scope-differs"}
 HIDDEN_STATES = {"external", "word"}
 SPEC_ROLES = {"+": "planned-add", "-": "planned-remove"}
-SPEC_GLOBS = ("spec.md", "GLOSSARY.md", "todos/**/*.md", "adr/*.md")
+SPEC_GLOBS = ("spec.md", "GLOSSARY.md", "stream-*/todos/*.md", "adr/*.md")
 MULTI_WORD = re.compile(r"_|[a-z][A-Z]|[A-Z]{2,}[a-z]")
 IDENTIFIER_TOKEN = re.compile(r"[A-Za-z_]\w*")
 SKIPPED_DIRS = {".git", "node_modules", "target", "vendor", "dist", "build"}
@@ -203,7 +203,7 @@ def split_qualified(text):
 
 
 def spec_files(notes_dir, todo, extra_globs):
-    globs = [f"todos/TODO-{todo}.md", f"todos/TODO-{todo}.agent.md"] if todo else list(SPEC_GLOBS)
+    globs = [f"stream-*/todos/TODO-{todo}.md", f"stream-*/todos/TODO-{todo}.agent.md"] if todo else list(SPEC_GLOBS)
     found = {p for glob in globs + extra_globs for p in notes_dir.glob(glob) if "archived" not in p.parts}
     return sorted(found)
 
@@ -327,7 +327,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("notes_dir", nargs="?", default=".notes")
     parser.add_argument("--root", help="code root (default: git top-level of the cwd)")
-    parser.add_argument("--todo", help="read only the TODO-N pair, not the whole corpus")
+    parser.add_argument("--todo", help="read only the TODO-S<s>-<n> pair, given as S<s>-<n>, not the whole corpus")
     parser.add_argument("--include", action="append", default=[], metavar="GLOB",
                         help="also read these notes-dir globs, e.g. 'research/*.md'")
     parser.add_argument("--all", action="store_true", help="also print the `external` and `word` rows")

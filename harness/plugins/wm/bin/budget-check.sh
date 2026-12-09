@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # PostToolUse (Edit|Write): hold a spec artifact to the budgets its skill states.
 #
-# Matches the three files of a ledger row — `TODO-N.md`, `TODO-N.agent.md`, `TODO-N.test.md` — plus spec.md.
+# Matches the three files of a ledger row — `TODO-S<s>-<n>.md`, `.agent.md`, `.test.md` — plus spec.md.
 # budget-check.py tells them apart and applies each one's own budgets.
 #
 # Why PostToolUse and not guard.sh: an Edit call carries only its new_string, so the
@@ -19,7 +19,7 @@ FILE_PATH=$(echo "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null) || 
 
 [[ -z "$FILE_PATH" ]] && exit 0
 case "$FILE_PATH" in
-  */todos/TODO-*.md | */spec.md) ;;
+  */stream-*/todos/TODO-*.md | */spec.md) ;;
   *) exit 0 ;;
 esac
 [[ -f "$FILE_PATH" ]] || exit 0

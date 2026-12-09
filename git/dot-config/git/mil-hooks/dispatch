@@ -5,9 +5,14 @@ here=$(dirname "$0")
 chain_dir=$(git config --get mil.chainHooksPath || printf '%s/hooks' "$(git rev-parse --git-common-dir)")
 next="$chain_dir/$hook"
 
+# The repo hook runs lint and tests. One hook at a time, at nice 10 with half the cores, leaves the laptop usable.
+GOMAXPROCS=$(( $(sysctl -n hw.ncpu) / 2 ))
+export GOMAXPROCS
+hook_lock="${TMPDIR:-/tmp}/mil-hooks.lock"
+
 run_next() {
   [ -x "$next" ] || return 0
-  "$next" "$@"
+  lockf -k "$hook_lock" nice -n 10 "$next" "$@"
 }
 
 case "$hook" in

@@ -1,7 +1,7 @@
 ---
 status: init                   # init → review → impl. Phase machine: ref-write.md § Status
 approve: increment             # increment | todo | none — what the human approves during impl. ref-write.md § Approval
-where: in-place                # in-place | worktree — the checkout impl writes into; worktree = one tree per TODO. ref-write.md § Where the work happens
+where: in-place                # in-place | worktree — the checkout impl writes into; worktree = one tree per stream. ref-write.md § Where the work happens
 branch: feat/auth-refresh      # the branch this spec belongs to; set once at init. ref-write.md § Spec ownership by branch
 drives: A stolen refresh token stops working the moment the real client refreshes.   # one sentence — what this work delivers, user-facing
 ---
@@ -10,7 +10,7 @@ drives: A stolen refresh token stops working the moment the real client refreshe
 
 > A filled `<notes-dir>/spec.md`. Copy the file, replace the content, delete the `>` lines — each one
 > states the rules for the section above it. The contract around the file — status machine, the gate,
-> TODO ordering and waves, the readiness checklist — is `arch:ref-write.md`.
+> streams and TODO ordering, the readiness checklist — is `arch:ref-write.md`.
 > The line budget and the over-budget rule are in the `spec.md` row of the readiness checklist in `arch:ref-write.md` § Spec-Readiness Checklist.
 > The prose follows `harness-dev:text-style`, and — because a human reads this file to make a
 > decision — the ASD-STE100 rules for that human half.
@@ -58,24 +58,30 @@ away.
 
 ## TODO List (the ledger)
 
-#### TODO-1
+### Stream S1 — refresh-rotation
+
+**Scenario:** A client that refreshes gets a new `TokenPair`, and its previous refresh token stops working.
+
+**E2E:** `POST /auth/refresh` on the running server returns a refresh token different from the one it was called with, and the old one gets `401` — landed by TODO-S1-2.
+
+#### TODO-S1-1
 **Layer:** L0 — leaf
 
-**Outcome:** A replayed refresh token leaves the `Session` revoked and mints no `TokenPair`.
+**Outcome:** A rotation swaps the stored refresh token only while the presented token is the current one.
 
 **Concretely:**
 
 | Today | After |
 |---|---|
-| `Store.Rotate` overwrites the stored token and returns the new pair, so the same token works twice. | The swap fires only while the presented token is still the current one; a spent one revokes the session instead. |
+| `Store.Rotate` overwrites the stored token and returns the new pair, so the same token works twice. | The swap fires only while the presented token is still the current one, and reports a spent token to the caller. |
 
-**Done when:** the replay test gets a revoked session and no new pair.
+**Done when:** the store test rotates a token twice and the second call gets "spent" and no new pair.
 
-**Commit:** `auth: revoke the session on a replayed refresh token`
+**Commit:** `auth: swap the refresh token only while it is current`
 
-**Why:** A refresh token that survives its own use is a permanent account key — a single leaked token grants access forever, and nothing in the store can tell a replay from a legitimate call.
+**Why:** Without a conditional swap two exchanges of one token both succeed, and no later step can tell a replay from a legitimate call.
 
-#### TODO-2
+#### TODO-S1-2
 **Layer:** L1 — calls the store
 
 **Outcome:** `RotateToken` returns a new `TokenPair` and emits `TokenRotated`.
@@ -86,17 +92,44 @@ away.
 |---|---|
 | The handler re-signs the access token and hands back the same refresh token. | The handler mints a fresh pair through the store's conditional swap and emits `TokenRotated`. |
 
-**Done when:** `/auth/refresh` returns a refresh token different from the one it was called with.
+**Done when:** the stream's E2E test passes.
 
 **Commit:** `auth: rotate the refresh token on every exchange`
 
-**Why:** Rotation is what makes the replay check reachable — without a new token per exchange, the store's conditional swap never fires and TODO-1 protects nothing.
+**Why:** Rotation is what makes the conditional swap reachable — without a new token per exchange, TODO-S1-1 protects nothing.
+
+### Stream S2 — replay-revoke
+
+**Scenario:** A replayed refresh token revokes the whole `Session` and mints no `TokenPair`.
+
+**E2E:** replaying a spent refresh token on `POST /auth/refresh` gets `401`, and the next call with the session's current token also gets `401` — landed by TODO-S2-1.
+
+#### TODO-S2-1
+**Layer:** L0 — leaf
+
+**Outcome:** A spent refresh token leaves the `Session` revoked.
+
+**Concretely:**
+
+| Today | After |
+|---|---|
+| A spent token reaches the store's "spent" result and the handler answers `401`; the session stays alive. | The store revokes the session in the same transaction that reports the spent token. |
+
+**Done when:** the stream's E2E test passes.
+
+**Commit:** `auth: revoke the session on a replayed refresh token`
+
+**Why:** A `401` alone lets the thief retry with the token the real client got next; only a revoked session ends both.
 
 > Index only — outcomes, not bodies. Each row is a discussion object the user aligns on before any
 > body is drafted; the bodies in `todos/TODO-N.md` restate the outcome verbatim.
 >
-> **Layer** — the `Ln` depth: `L0` is a leaf, `Ln` calls something below it (`ref-write.md`
-> § TODO ordering and waves).
+> **Stream** — one `### Stream S<s> — <slug>` heading per user scenario, the rows of that stream
+> under it in stack order (`ref-write.md` § Streams). **Scenario** is `<actor> can <capability>` in
+> `GLOSSARY.md` terms. **E2E** names the check through the real entry point and the TODO that lands it.
+>
+> **Layer** — the `Ln` depth inside the stream: `L0` is a leaf, `Ln` calls something below it
+> (`ref-write.md` § TODO ordering inside a stream).
 >
 > **Outcome** — a post-condition (what is true after), ≤ 25 words, `GLOSSARY.md` terms verbatim, no
 > implementation nouns. Full rules: `change-review` § Outcome. A row hiding an "and" splits; two
@@ -124,21 +157,22 @@ away.
 
 ## Plan
 
-Rotation lands in the store first, where the conditional swap and the revoke both live and can be
-tested with no HTTP. The handler then mints through it and emits `TokenRotated`, which is the point
-the endpoint's contract changes. The `auth.v2` flag stays the on/off switch throughout — no row
-removes the old path.
+Rotation lands in the store first, where the conditional swap lives and can be tested with no HTTP.
+The handler then mints through it and emits `TokenRotated`, which is the point the endpoint's
+contract changes. The revoke builds on the same swap in its own stream. The `auth.v2` flag stays the
+on/off switch throughout — no row removes the old path.
 
-### Waves — parallel execution
+### Streams — execution order
 
-| Wave | TODOs | Runs together because |
-|------|-------|-----------------------|
-| W1 | TODO-1 | `depends_on: []` |
-| W2 | TODO-2 | `depends_on: [TODO-1]` — mints through the conditional swap |
+| Stream | TODOs (stack order) | Waits for |
+|---|---|---|
+| S1 refresh-rotation | TODO-S1-1, TODO-S1-2 | — |
+| S2 replay-revoke | TODO-S2-1 | TODO-S1-1 — revokes inside the conditional swap |
 
 > The Plan is the target picture in 3–5 sentences, one per major branch of the work.
-> Widest wave first — how the waves are computed, and why `Ln` is not the execution order:
-> `ref-write.md` § TODO ordering and waves.
+> One row per stream; the streams run in parallel, the TODOs of one stream in stack order.
+> **Waits for** lists the `depends_on` TODOs of other streams, with the reason: `ref-write.md`
+> § The stream table — the execution order.
 >
 > **spec.md ends after the Plan.** Four rules govern the prose of every section above — a symbol
 > named in words at first use, an ordered list instead of rationale prose, a parameter table when the

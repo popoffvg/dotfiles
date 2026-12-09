@@ -15,6 +15,10 @@ CWD=$(echo "$INPUT" | jq -r '.cwd // ""' 2>/dev/null) || exit 0
 # shellcheck source=notes-store.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/notes-store.sh"
 notes_reconcile "$CWD" || true
+# Bring the commits other workspaces landed into this session's working copy.
+if command -v jj >/dev/null 2>&1 && own=$(notes_find_dir "$CWD"); then
+  notes_sync "$own" 2>/dev/null || true
+fi
 
 dir="$CWD"
 while :; do
@@ -30,7 +34,8 @@ while :; do
       [[ -n "${status:-}" ]] && line="$line PHASE: ${status}."
     fi
     [[ -d "$notes/adr" ]] && line="$line adr: $notes/adr/."
-    [[ -d "$notes/todos" ]] && line="$line todos: $notes/todos/."
+    streams=("$notes"/stream-*/todos)
+    [[ -d "${streams[0]}" ]] && line="$line streams: $notes/stream-*/todos/."
     echo "$line"
     exit 0
   fi

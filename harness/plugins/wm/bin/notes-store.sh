@@ -152,6 +152,10 @@ notes_reconcile() {
   # from the main repo, so every worktree of one repo shares one set of stores.
   tree=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || return 0
   link="$tree/.notes"
+  if [[ ! -e "$link" && ! -L "$link" ]]; then
+    [[ "$tree" != "$root" ]] && notes_worktree_link "$tree" "$root"
+    return 0
+  fi
   [[ -L "$link" ]] || return 0
   current=$(readlink "$link")
   case "$current" in "$(notes_store_root)"/*) ;; *) return 0 ;; esac
@@ -161,6 +165,134 @@ notes_reconcile() {
   want=""
   [[ -n "$branch" ]] && notes_store_exists "$repo_store@$branch" && want="$repo_store@$branch"
   [[ -z "$want" ]] && notes_store_exists "$repo_store" && want="$repo_store"
-  [[ -z "$want" || "$current" == "$want" ]] && return 0
+  [[ -z "$want" ]] && return 0
+  # A linked worktree writes in its own workspace of the store, never in `default`.
+  [[ "$tree" != "$root" ]] && { want=$(notes_workspace_add "$want" "wt-$(basename "$tree")") || return 0; }
+  [[ "$current" == "$want" ]] && return 0
   ln -sfn "$want" "$link"
+}
+
+# Give a linked worktree with no .notes of its own a workspace of a store: the
+# one the walk up from the worktree finds (a task folder holds the worktrees of
+# its streams under the folder that holds `.notes`), else the repo store.
+notes_worktree_link() {
+  local tree="$1" root="$2" parent_notes store ws
+  parent_notes=$(notes_find_dir "$(dirname "$tree")") ||
+    parent_notes="$(notes_store_root)/$(notes_store_name "$root")"
+  notes_store_exists "$parent_notes" || return 0
+  store=$(cd "$parent_notes" && pwd -P)
+  case "$store" in "$(cd "$(notes_store_root)" 2>/dev/null && pwd -P)"/*) ;; *) return 0 ;; esac
+  ws=$(notes_workspace_add "$store" "wt-$(basename "$tree")") || return 0
+  ln -sfn "$ws" "$tree/.notes"
+  notes_ignore "$tree"
+}
+
+# --- Workspaces -------------------------------------------------------------
+#
+# Every writer of a store works in its own jj workspace: the main checkout in
+# the store dir (workspace `default`), each linked git worktree in `wt-<name>`,
+# each subagent in `<agent>-<id>`. A workspace lands its commits by moving the
+# `notes` bookmark, and syncs by rebasing its own @ onto `notes`. A workspace
+# never rebases the @ of another one: that @ can hold edits jj has not seen yet.
+
+NOTES_TRUNK=notes
+
+# Root of every non-default workspace: <root>/.workspaces/<store name>/<name>.
+notes_workspace_root() {
+  echo "$(notes_store_root)/.workspaces"
+}
+
+# The store (default workspace) dir of any workspace dir. A non-default
+# workspace keeps a file .jj/repo with the path of the store's .jj/repo.
+notes_main_dir() {
+  local dir="$1" repo
+  [[ -f "$dir/.jj/repo" ]] || { (cd "$dir" && pwd -P); return 0; }
+  repo=$(cat "$dir/.jj/repo")
+  [[ "$repo" == /* ]] || repo="$dir/.jj/$repo"
+  (cd "$repo/../.." && pwd -P)
+}
+
+# Create the trunk bookmark at the store's last commit when it is missing.
+notes_trunk_ensure() {
+  local main="$1"
+  jj -R "$main" bookmark list "$NOTES_TRUNK" -T 'name' 2>/dev/null | grep -q . && return 0
+  jj -R "$main" bookmark create "$NOTES_TRUNK" -r 'default@-' >/dev/null 2>&1
+}
+
+# Print the dir of workspace <name> of a store, and create it on the trunk tip
+# when it is missing.
+notes_workspace_add() {
+  local notes="$1" name="$2" main store ws
+  main=$(notes_main_dir "$notes")
+  store="${main#"$(cd "$(notes_store_root)" && pwd -P)"/}"
+  ws="$(notes_workspace_root)/$store/$name"
+  [[ -d "$ws/.jj" ]] && { echo "$ws"; return 0; }
+  notes_trunk_ensure "$main" || return 1
+  mkdir -p "$(dirname "$ws")"
+  jj -R "$main" workspace add --name "$name" -r "$NOTES_TRUNK" "$ws" >/dev/null 2>&1 || {
+    echo "wm: jj workspace add $name in $main failed" >&2
+    return 1
+  }
+  echo "$ws"
+}
+
+# Rebase the workspace's own unlanded commits and @ onto the trunk tip.
+notes_sync() {
+  local ws="$1"
+  jj -R "$ws" workspace update-stale >/dev/null 2>&1 || true
+  notes_trunk_ensure "$(notes_main_dir "$ws")" || return 0
+  local behind
+  behind=$(jj -R "$ws" log --no-graph -r "$NOTES_TRUNK & ::@" -T 'commit_id' 2>/dev/null)
+  [[ -n "$behind" ]] && return 0
+  jj -R "$ws" rebase -b @ -d "$NOTES_TRUNK" >/dev/null 2>&1 || {
+    echo "wm: rebase of $ws onto $NOTES_TRUNK failed" >&2
+    return 1
+  }
+}
+
+# Sync, then move the trunk to the workspace's last commit. Refuses to land a
+# conflicted commit and returns 2, so the trunk never carries a conflict.
+notes_land() {
+  local ws="$1" conflicts
+  notes_sync "$ws" || return 1
+  conflicts=$(jj -R "$ws" log --no-graph -r "($NOTES_TRUNK..@-) & conflicts()" -T 'change_id.short() ++ " "' 2>/dev/null)
+  if [[ -n "$conflicts" ]]; then
+    echo "wm: $ws not landed — conflicted commits: $conflicts" >&2
+    return 2
+  fi
+  jj -R "$ws" bookmark set "$NOTES_TRUNK" -r @- >/dev/null 2>&1
+}
+
+# Commit the working copy of a workspace when it changed. The message argument
+# wins; without one the message lists the changed basenames.
+notes_commit() {
+  local ws="$1" message="${2:-}" diff names count
+  diff=$(jj -R "$ws" diff -s 2>/dev/null)
+  [[ -z "$diff" ]] && return 0
+  if [[ -z "$message" ]]; then
+    names=$(echo "$diff" | awk '{print $2}' | xargs -n1 basename 2>/dev/null | sort -u)
+    count=$(echo "$names" | grep -c .)
+    message="turn end (uncommitted): $(echo "$names" | head -6 | paste -sd, - | sed 's/,/, /g')"
+    [[ "$count" -gt 6 ]] && message="$message, +$((count - 6)) more"
+  fi
+  jj -R "$ws" commit -m "$message" >/dev/null 2>&1
+}
+
+# The name of the workspace a dir is, from the store's view.
+notes_workspace_name() {
+  local ws="$1"
+  [[ -f "$ws/.jj/repo" ]] || { echo default; return 0; }
+  basename "$ws"
+}
+
+# Commit what is left, land, forget the workspace, and remove its dir.
+notes_workspace_drop() {
+  local ws="$1" main name
+  main=$(notes_main_dir "$ws")
+  name=$(notes_workspace_name "$ws")
+  [[ "$name" == default ]] && { echo "wm: refusing to drop the default workspace $ws" >&2; return 1; }
+  notes_commit "$ws" "${2:-}"
+  notes_land "$ws" || return $?
+  jj -R "$main" workspace forget "$name" >/dev/null 2>&1
+  rm -rf "$ws"
 }

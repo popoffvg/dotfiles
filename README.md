@@ -19,7 +19,7 @@ Personal dotfiles. Managed with **GNU Stow**, **mise**, and **Rulesync**. Stow l
 ├── harness/             # Harness authoring sources
 │   ├── skills/          # Loose skills shared by Claude, Codex, and Pi
 │   ├── claude/          # Claude settings, agents, commands, and hooks
-│   ├── plugins/         # Plugin source dirs (wm, self-improvement); NOT stowed directly
+│   ├── plugins/         # Plugin source dirs (wm); NOT stowed directly
 │   ├── rulesync/        # Pinned generator, deployer, ownership guards and maintenance skill
 │   └── scripts/         # Deployment compatibility entry points
 │

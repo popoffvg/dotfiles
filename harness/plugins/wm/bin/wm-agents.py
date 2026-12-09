@@ -9,7 +9,7 @@ def create_wm_agents(project: Path, notes: Path) -> None:
     rows = (
         (project, 'project-agents.md', True),
         (notes, 'notes-agents.md', False),
-        (notes / 'todos', 'todos-agents.md', False),
+        *((stream / 'todos', 'todos-agents.md', False) for stream in sorted(notes.glob('stream-*')) if stream.is_dir()),
     )
     for directory, _, _ in rows:
         path = directory / 'AGENTS.md'

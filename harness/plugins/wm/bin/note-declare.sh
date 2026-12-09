@@ -43,7 +43,7 @@ if [[ "${list_mode:-false}" == true ]]; then
   root=$(notes_store_root)
   [[ -d "$root" ]] || { echo "no stores yet under $root"; exit 0; }
   # Every jj repo under the store root is a store; print its name.
-  find "$root" -maxdepth 4 -type d -name .jj -print 2>/dev/null |
+  find "$root" -maxdepth 4 -path "$root/.workspaces" -prune -o -type d -name .jj -print 2>/dev/null |
     while read -r jj; do echo "${jj%/.jj}" | sed "s|^$root/||"; done | sort
   exit 0
 fi

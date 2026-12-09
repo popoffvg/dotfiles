@@ -2,7 +2,7 @@
 name: spec-verifier
 harness-effort: "{medium}"
 description: >
-  Adversarial spec auditor — reads `.notes/spec.md` + each `.notes/todos/TODO-N.md` +
+  Adversarial spec auditor — reads `.notes/spec.md` + each `.notes/stream-<s>-<slug>/todos/TODO-N.md` +
   `TODO-N.agent.md` pair and the rules generated from the `.notes/adr/` Properties before
   implementation and hunts contradictions, missing parts, and edge cases. Independent of
   the architector who wrote the spec. Read-only: no source edits, no file writes — returns

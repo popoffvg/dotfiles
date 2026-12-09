@@ -21,7 +21,7 @@ ROOT=${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}
 
 cat <<EOF
 ⚠ verify round recorded — Phase 2, the naming pass, has not run yet
-  1. $ROOT/bin/term-variants.py $NOTES/todos/*.md $NOTES/spec.md
+  1. $ROOT/bin/term-variants.py $NOTES/stream-*/todos/*.md $NOTES/spec.md
   2. wm:name-critic over the Components symbols, New terms rows, and Surface signatures
      (code:sub-verify.md § Phase 2 — the naming pass)
   A rename costs one table edit now and every call site after impl.

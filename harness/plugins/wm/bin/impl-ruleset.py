@@ -5,13 +5,15 @@ files from `skills/impl/rulesets/`.
 `approve` resolves as `arch:ref-write.md` § Approval says: `--auto` → `none`; else `risk: red` →
 `increment`; else the TODO key; else (`inherit` or no key) the spec key; else `increment`.
 
-usage: impl-ruleset.py <notes-dir> <TODO-N> [--auto]
+usage: impl-ruleset.py <notes-dir> <TODO-S<s>-<n>> [--auto]
 exit 0 printed - 2 unusable notes dir, TODO, or key value
 Tool index — every .notes tool and its flags: wm:TOOLS.md
 """
+import glob
 import os
 import sys
 
+from stream_layout import TODO_NAME
 RULESETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "skills", "impl", "rulesets")
 APPROVE_VALUES = ("increment", "todo", "none")
 RISK_VALUES = ("red", "yellow", "green")
@@ -56,12 +58,16 @@ def main(argv):
     auto = "--auto" in argv
     args = [a for a in argv if a != "--auto"]
     if len(args) != 2:
-        fail("usage: impl-ruleset.py <notes-dir> <TODO-N> [--auto]")
+        fail("usage: impl-ruleset.py <notes-dir> <TODO-S<s>-<n>> [--auto]")
     notes, todo = args
-    todo_path = os.path.join(notes, "todos", f"{todo}.md")
+    m = TODO_NAME.fullmatch(todo)
+    if not m:
+        fail(f"`{todo}` is not a TODO-S<s>-<n> id")
+    todo_glob = os.path.join(notes, f"stream-{m.group(1)}-*", "todos", f"{todo}.md")
+    todo_path = next(iter(sorted(glob.glob(todo_glob))), "")
     spec_path = os.path.join(notes, "spec.md")
-    if not os.path.isfile(todo_path):
-        fail(f"no TODO file at {todo_path}")
+    if not todo_path:
+        fail(f"no TODO file at {todo_glob}")
     todo_keys = frontmatter(todo_path)
     spec_keys = frontmatter(spec_path) if os.path.isfile(spec_path) else {}
 

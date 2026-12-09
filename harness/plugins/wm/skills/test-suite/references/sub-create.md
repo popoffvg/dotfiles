@@ -16,7 +16,7 @@ Unit cases live in the unit outline and the Added cases. Integration and manual 
 
 ## Where the output lives
 
-- **Per-TODO scope** — into `## Autotest` (unit + integration) in `<notes-dir>/todos/TODO-N.test.md` and `## Manual test` in `<notes-dir>/todos/TODO-N.agent.md`. Follow the `arch` skill's `todo` subcommand for the format (`arch:examples/todo-test.md` § Autotest).
+- **Per-TODO scope** — into `## Autotest` (unit + integration) in `<notes-dir>/stream-<s>-<slug>/todos/TODO-N.test.md` and `## Manual test` in `<notes-dir>/stream-<s>-<slug>/todos/TODO-N.agent.md`. Follow the `arch` skill's `todo` subcommand for the format (`arch:examples/todo-test.md` § Autotest).
 - **Task-wide scope** — `<notes-dir>/test-strategy.md`, referenced from `<notes-dir>/spec.md` Implementation Guidelines.
 
 `<notes-dir>` is the wm notes directory for the active task (commonly `.notes/`); resolve it from phase context.

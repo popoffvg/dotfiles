@@ -3,7 +3,7 @@
     herdr_app_home: "{{ ansible_env.HERDR_APP_HOME | default(ansible_env.HOME ~ '/.config/herdr-app', true) }}"
     herdr_powertools_checkout: "{{ ansible_env.XDG_CACHE_HOME | default(ansible_env.HOME ~ '/.cache', true) }}/dotfiles/herdr-powertools"
     herdr_powertools_source: https://github.com/stefanoginella/herdr-powertools.git
-    herdr_powertools_revision: 6c503a5482e49142f7afa06f45a6aeb348953db2
+    herdr_powertools_revision: 8e617533991ad1e653fdf5f1870379969bc1046c
   block:
     - name: Fetch the pinned Power Tools revision
       ansible.builtin.git:

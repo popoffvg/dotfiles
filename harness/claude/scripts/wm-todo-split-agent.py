@@ -4,18 +4,18 @@
 `arch:sub-todo.md` § One ledger row, two files splits every TODO by audience. This script
 performs that cut on a body written before the split:
 
-  todos/TODO-N.md         Outcome, Delivers,       the human's gate read, walked with the
+  TODO-S<s>-<n>.md        Outcome, Delivers,       the human's gate read, walked with the
                           New terms, Components,   repo closed; the 550-line budget is
                           Surface, Autotest,       counted on it. `Surface` is the one diff
                           Commit                   in the pair and STAYS here.
 
-  todos/TODO-N.agent.md   Changes (the             the implementer's half; no line budget,
+  TODO-S<s>-<n>.agent.md  Changes (the             the implementer's half; no line budget,
                           increments), Files,      no frontmatter — `status` stays in the
                           Pre-reads, Manual test   human half, since a status written
                                                    twice disagrees with itself
 
   dropped                 Constraints,             the rules command lives in
-                          Definition of done       todos/AGENTS.md; every other check has
+                          Definition of done       the stream todos/AGENTS.md; every other check has
                                                    its own owner
 
 Why a script and not a one-off edit: the cut is mechanical, it is the same cut for every
@@ -30,7 +30,7 @@ The `budget-check` hook will block the migrated agent half until that happens - 
 since a silent pass would leave the diff in the wrong half. Run `/code verify` after, which
 also catches the bodies a pre-split diff often pasted.
 
-usage: wm-todo-split-agent.py <todos/TODO-N.md> [more...] [--dry-run]
+usage: wm-todo-split-agent.py <stream-<s>-<slug>/todos/TODO-S<s>-<n>.md> [more...] [--dry-run]
 Exit: 0 split or already split - 1 nothing to move / bad input - 2 unreadable.
 Tool index — every .notes tool and its flags: wm:TOOLS.md
 """

@@ -1,8 +1,8 @@
 ---
 name: tour-v3
 description: Explain a code change as a lesson that an experienced colleague gives about a new feature — the problem, the idea, the parts, one real example walked through each flow with the design decisions told where they show, and what can break — as `.notes/TOUR-<slug>.md`, plus miZed line comments that continue the talk at the code in the same order. Use on "tour-v3", "tour with mized comments", "explain this change like a colleague", "teach me this diff", "walk me through the change in mized", or when the operator works in miZed and wants to understand the design and the flow changes of a diff.
-allowed-tools: Bash(~/.claude/scripts/mized-mcp.sh:*), Bash(~/.claude/scripts/zed-diff.sh:*)
-version: 0.3.0
+allowed-tools: Bash(~/.claude/scripts/mized-mcp.sh:*)
+version: 0.4.0
 ---
 
 # tour-v3
@@ -10,7 +10,7 @@ version: 0.3.0
 **Product.** A lesson about one change, in two parts that the operator reads in one order:
 
 - **Talk.** `<repo>/.notes/TOUR-<slug>.md`. The author of the change explains it to a colleague: why it exists, how to think about it, and what happens when it runs. The reader ends with the model that the author has.
-- **Comments.** miZed line comments in the `default` store, which the editor shows, one per place where the talk points at the code. Each starts with `[n/N]`, in the order of the talk, so the reader walks them after the doc, or beside it.
+- **Comments.** miZed line comments in the `default` store, one per place where the talk points at the code. Each starts with `[n/N]`, in the order of the talk, so the reader walks them after the doc, or beside it. The diff view that the operator has open shows the store, so the comments appear there.
 
 **The reader** knows the language and the repo in general, and does not know this change or its domain. A reader who stops after any section still has a correct, smaller model.
 
@@ -24,11 +24,7 @@ version: 0.3.0
 4. **Pick the example.** Choose one concrete case that runs through the main flow and hits the step that a reader gets wrong. Give it real values: a terminal name, a session id, a time. Done when the example reaches the outcome of the change.
 5. **Write the talk** in the [Talk layout](#talk-layout), in the [Voice](#voice). Done when every exit question has its answer in the body, and every reason has a source or the label "(my reading)".
 6. **Write the comments.** List the places where the talk says "here" about a line. Call `list_comments` on the `default` store. When it holds comments, ask the operator before you call `clear_comments`: they can be the operator's own. Then call `add_comment` once per place, in talk order, with `workspace_id`, the absolute `path`, `line`, `end_line`, and the text of [Comment format](#comment-format). Done when `list_comments` returns the N new comments.
-7. **Hand it over.** Call `open_file` with the doc path. Open the [commit diff](#commit-diff) in miZed. In chat, give the doc path, the number of comments, and the idea of the change in one sentence. Done when the doc and diff are open.
-
-## Commit diff
-
-Use `EDITOR=mized ~/.claude/scripts/zed-diff.sh -C <checkout> <base> <tip>` outside the sandbox. For a working-tree tour, pass `<base>` alone. Check that the script reports a file count. If the diff cannot open, report the error and keep the talk available.
+7. **Hand it over.** Write the talk to its file, then call `open_file` with the doc path. Do not open a diff: the operator reads the comments in the diff view that is open now. In chat, give the doc path, the number of comments, and the idea of the change in one sentence. Done when the doc is open and `list_comments` shows the comments.
 
 ## Exit questions
 

@@ -13,6 +13,7 @@ pre-save checklist. Which half each heading lives in: `sub-todo.md` § Required 
 |---|---|---|
 | frontmatter (`status`, `type`, `depends_on`, `risk`, `size`, `approve`, `increment`) | `TODO-N.md` | `examples/todo.md` |
 | Outcome, New terms, Components, Flow changes, Increments | `TODO-N.md` | `change-review` skill, plus `examples/todo.md` |
+| Prerequisites | `TODO-N.md` | `examples/todo.md` |
 | `### Commit` sections, Deviations | `TODO-N.md` | `examples/todo.md` |
 | Autotest | `TODO-N.test.md` | `examples/todo-test.md` |
 | Files, Pre-reads, Manual test, Gotchas | `TODO-N.agent.md` | `examples/todo-agent.md` |

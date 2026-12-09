@@ -11,18 +11,18 @@ export const meta = {
 
 
 // ── args ─────────────────────────────────────────────────────────────────────
-// todo mode: { todo: <N>, risk?: "red" | "yellow" | "green", notesDir?: ".notes", lessonsFile?, maxGateFails? }
+// todo mode: { todo: "S<s>-<n>", risk?: "red" | "yellow" | "green", notesDir?: ".notes", lessonsFile?, maxGateFails? }
 // diff mode: { mode: "diff", range?: "HEAD", intent?, notesDir?, lessonsFile?, maxGateFails? }
 //
 // A slash invocation delivers args as TEXT, not as the object the caller wrote: real runs arrived
-// as the bare string "TODO-2" and as the string '{"todo": 2}'. Reading `.todo` off a string yields
+// as the bare string "TODO-S1-2" and as the string '{"todo": "S1-2"}'. Reading `.todo` off a string yields
 // undefined, so an unparsed args is indistinguishable from no args at all — which is how a run
-// meant for TODO-2 silently became a review pass over the last commit, implementing nothing. Parse
+// meant for TODO-S1-2 silently became a review pass over the last commit, implementing nothing. Parse
 // every shape the caller can type, and let only a genuinely empty args reach the guard below.
+const TODO_ARG = /^(?:TODO-)?(S\d+-\d+)$/i
 function parseArgs(raw) {
   if (raw === undefined || raw === null) return {}
   if (typeof raw === 'object') return raw
-  if (typeof raw === 'number') return { todo: raw }
   const text = String(raw).trim()
   if (text === '') return {}
   if (text.startsWith('{')) {
@@ -32,8 +32,8 @@ function parseArgs(raw) {
       throw new Error(`args looks like JSON but does not parse: ${text} — ${err.message}`)
     }
   }
-  const named = text.match(/^(?:TODO[-\s]?)?(\d+)$/i)
-  if (named) return { todo: Number(named[1]) }
+  const named = text.match(TODO_ARG)
+  if (named) return { todo: named[1].toUpperCase() }
   // Anything else the caller typed is a revision the review:sub-diff.md table can resolve: a
   // branch, a sha, a range, a PR url, or the word "last".
   return { mode: 'diff', range: text }
@@ -48,12 +48,15 @@ const hasTodo = todo !== undefined && todo !== null
 // review run over whatever the last commit happened to be, with no implementation at all.
 const mode = parsed.mode || (hasTodo ? 'todo' : null)
 if (mode !== 'todo' && mode !== 'diff') {
-  throw new Error('Name the work: { todo: <N> } to implement one TODO and review it, or { mode: "diff", range } to review code that already exists.')
+  throw new Error('Name the work: { todo: "S<s>-<n>" } to implement one TODO and review it, or { mode: "diff", range } to review code that already exists.')
 }
 if (mode === 'todo' && !hasTodo) {
-  throw new Error('todo mode needs args { todo: <N> } — which TODO to implement. Pass { mode: "diff" } to review a diff instead.')
+  throw new Error('todo mode needs args { todo: "S<s>-<n>" } — which TODO to implement. Pass { mode: "diff" } to review a diff instead.')
 }
-const todoPath = mode === 'todo' ? `${notesDir}/todos/TODO-${todo}.md` : null
+if (mode === 'todo' && !TODO_ARG.test(String(todo))) {
+  throw new Error(`todo must be a stream TODO id like "S1-2" — got ${todo}.`)
+}
+const todoPath = mode === 'todo' ? parsed.path || `${notesDir}/stream-${String(todo).match(/\d+/)[0]}-*/todos/TODO-${todo}.md` : null
 
 // review:sub-diff.md step 1 — the caller names the range; nothing named means the working tree.
 // In todo mode the first Review step resolves the base: the parent of the TODO's first commit.
@@ -159,7 +162,7 @@ const safetyClause =
   `human install it. Never put a secret value in anything you return. `
 
 // A wm diff can carry two kinds of file: source, and the notes corpus the source was written from.
-// A real run spent findings on the identifiers quoted inside `todos/TODO-5.md`, and the implementer
+// A real run spent findings on the identifiers quoted inside `stream-1-x/todos/TODO-S1-5.md`, and the implementer
 // edited the approved spec to close them — the one file a fixup must never touch.
 const scopeClause =
   `SCOPE: fix SOURCE files only. Everything under ${notesDir}/ — the spec, the TODO pair, the ` +
@@ -174,6 +177,7 @@ function implPrompt(failures) {
     safetyClause +
     (mode === 'todo'
       ? `Implement exactly one TODO: ${todoPath} (notes-dir ${notesDir}). ` +
+        `Its commits go on one git-spice branch stacked on the branch of the previous TODO of its stream. ` +
         `Follow ${PLUGIN}/skills/impl/commands/sub-impl.md steps 1-4, 6, 7 (read context, dependency gate, ` +
         `replan guard, every increment in order, glossary, autotest) as if the resolved approve key were ` +
         `"none": the increment review (step 5.2), the show + approval loop (steps 5.3-5.4), and the TODO review do not run — ` +

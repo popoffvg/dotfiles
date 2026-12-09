@@ -175,7 +175,7 @@ for(const [name,body] of Object.entries(scripts)){
     if((options.label.startsWith('impl:')||options.label.startsWith('fixup:'))&&options.agentType!=='wm:implementer-heavy')
       throw new Error('red risk did not retain heavy effort');
     calls.push(options.label);
-    if(options.label==='ledger')return {todos:[{todo:1,status:'todo',risk:'red'}],deployTask:'deploy',e2eCommand:'verify'};
+    if(options.label==='ledger')return {todos:[{todo:'S1-1',stream:'S1',path:'.notes/stream-1-a/todos/TODO-S1-1.md',status:'todo',risk:'red'}],deployTask:'deploy',e2e:[{stream:'S1',todo:'S1-1',command:'verify'}]};
     if(options.label.startsWith('adr-approval:'))return {exit:0,stdout:''};
     if(options.phase==='Review')return ++reviews===1
       ? {exit:1,base:'base',failed:[{rule:'rule',severity:'high',findings:['Fix the behavior.']}]}
@@ -184,11 +184,11 @@ for(const [name,body] of Object.entries(scripts)){
     if(options.phase==='Verify')return {result:'green',ran:'verify',output:''};
     if(options.phase==='Lessons')return {appended:[]};
     if(options.phase==='Status')return {status:'done',commit:'commit',outcome:'done'};
-    if(options.phase==='Reconcile')return {statuses:[{todo:1,status:'done'}]};
+    if(options.phase==='Reconcile')return {statuses:[{todo:'S1-1',status:'done'}]};
     return {status:'done',summary:'done'};
   };
   const result=await new AsyncFunction('args','agent','phase','log','parallel','pipeline',body)
-    ({todo:1,risk:'red'},agent,()=>{},()=>{},()=>{},()=>{});
+    ({todo:'S1-1',risk:'red'},agent,()=>{},()=>{},()=>{},()=>{});
   if(result.result!=='PASS')throw new Error(name+': '+JSON.stringify(result));
   if(!calls.some(label=>label.startsWith('impl:')))throw new Error('implementation not exercised');
   if(reviews<2)throw new Error('review fixup not exercised');

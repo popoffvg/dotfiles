@@ -49,6 +49,13 @@
       "profile": "light"
     },
     {
+      "id": "no-special-case-params",
+      "rule": "A new or changed function signature does not gain a parameter that serves only one caller or one special case: a flag, a mode, an optional override, or a test hook that the other callers pass as a default, nil, or zero value. FAIL on such a parameter, and quote the signature and the call sites that pass the default. Propose a separate function for the special case, or a change at the one caller.",
+      "scope": ["**/*.go", "**/*.ts", "**/*.tsx", "**/*.js", "**/*.mjs", "**/*.py", "**/*.rs", "**/*.java", "**/*.kt"],
+      "severity": "medium",
+      "profile": "light"
+    },
+    {
       "id": "positive-predicates",
       "rule": "A new boolean variable, field, parameter, or function that returns a boolean is named as a positive fact. FAIL on a name with a negation (not, no, non, skip, disable combined with a negation) that makes a reader resolve a double negative at a call site, for example notDisabled or !isNotReady. Propose the positive name.",
       "scope": ["**/*.go", "**/*.ts", "**/*.tsx", "**/*.js", "**/*.mjs", "**/*.py", "**/*.rs", "**/*.java", "**/*.kt"],
@@ -89,6 +96,54 @@
       "scope": ["**/*_test.*", "**/*.test.*", "**/*.spec.*", "**/test_*.py", "**/test/**", "**/tests/**"],
       "severity": "low",
       "profile": "light"
+    },
+    {
+      "id": "good-design-dry",
+      "rule": "Run the checks of the `## Checks` table in ~/.claude/skills/good-design-dry/SKILL.md on the diff, and apply the exemption under the table. FAIL on second-way-for-a-job, narrow-copy-of-a-read, literal-in-two-places, mirror-type, pasted-block, early-extraction, or doc-restates-code. Report each finding with its slug, the file:line, the evidence, and one edit that fixes it. Keep a finding only when its evidence is a file:line, a count, or a quote of the task; drop a finding that rests on taste. A search that finds nothing is evidence only when the same search finds a known symbol in the repo. For a markdown doc, check only its code blocks and the types and flows it adds or changes.",
+      "severity": "medium",
+      "profile": "medium"
+    },
+    {
+      "id": "good-design-kiss",
+      "rule": "Run the checks of the `## Checks` table in ~/.claude/skills/good-design-kiss/SKILL.md on the diff, and apply the exemption under the table. FAIL on unargued-branch-or-type, option-with-one-value, abstraction-with-one-user, foreign-pattern, deep-nesting, dependency-for-a-small-job, or framework-in-sketch. Report each finding with its slug, the file:line, the evidence, and one edit that fixes it. Keep a finding only when its evidence is a file:line, a count, or a quote of the task; drop a finding that rests on taste. A search that finds nothing is evidence only when the same search finds a known symbol in the repo. For a markdown doc, check only its code blocks and the types and flows it adds or changes.",
+      "severity": "medium",
+      "profile": "medium"
+    },
+    {
+      "id": "good-design-solid",
+      "rule": "Run the checks of the tables under `## The rules` in ~/.claude/skills/good-design-solid/SKILL.md on the diff, and apply the exemption under each table. FAIL on name-false-for-a-need, field-for-one-kind, field-meaning-changed, edit-to-add-a-kind, cross-cutting-flag, refused-method, type-check-at-caller, unused-interface-method, or interface-beside-implementation. Report each finding with its slug, the file:line, the evidence, and one edit that fixes it. Keep a finding only when its evidence is a file:line, a count, or a quote of the task; drop a finding that rests on taste. A search that finds nothing is evidence only when the same search finds a known symbol in the repo. For a markdown doc, check only its code blocks and the types and flows it adds or changes.",
+      "severity": "medium",
+      "profile": "medium"
+    },
+    {
+      "id": "good-design-phase-cost",
+      "rule": "Run the checks of the `## Checks` table in ~/.claude/skills/good-design/SKILL.md on the diff, and apply the exemption under the table. FAIL on work-in-guarded-phase or scan-for-a-trackable-value. Report each finding with its slug, the file:line, the evidence, and one edit that fixes it. Keep a finding only when its evidence is a file:line, a count, or a quote of the task; drop a finding that rests on taste. A search that finds nothing is evidence only when the same search finds a known symbol in the repo. For a markdown doc, check only its code blocks and the types and flows it adds or changes.",
+      "severity": "medium",
+      "profile": "medium"
+    },
+    {
+      "id": "no-forwarding-helper",
+      "rule": "A new or moved method holds its own logic. FAIL when a method body only forwards its arguments to a new private function with the same or a similar name (`RegisterInstance` calls `registerInstance`), or when a function was moved into a type but its logic stays in a free function next to it. Report the file:line of the method and the helper, and the edit: put the helper body into the method and delete the helper. Exempt a helper that has two or more callers in the diff or the repo.",
+      "severity": "medium",
+      "profile": "medium"
+    },
+    {
+      "id": "no-interface-split-for-tests",
+      "rule": "A new or changed interface is one interface for one role. FAIL when the diff splits one role into a public interface that embeds a second, unexported or narrower interface, or passes the narrower interface to an implementation function, and the only reason the code shows is that a test fake implements fewer methods. Evidence: the narrow interface has no caller outside the type and its tests. Report the file:line and the edit: join the interfaces into one and make the test fake implement it. Exempt a split where a production caller uses only the narrow interface.",
+      "severity": "medium",
+      "profile": "medium"
+    },
+    {
+      "id": "no-test-only-production-code",
+      "rule": "Production code does not exist only for a test. FAIL when the diff adds to non-test code a field, parameter, option, hook, callback, exported symbol, or branch (for example `stopAfter`, `testHook`, `skipX`, `ForTest`) that only test files set or read. Report the file:line, the test that uses it, and the edit: drive the test through the public behavior, a real dependency, or a fake at an existing boundary, and delete the seam.",
+      "severity": "high",
+      "profile": "medium"
+    },
+    {
+      "id": "no-lazy-completion",
+      "rule": "The diff finishes the work it starts. FAIL on any new: `t.Skip`, `xit`, `@skip`, or a disabled or commented-out test; a `TODO`, `FIXME`, `not implemented`, or `panic(\"unimplemented\")` placeholder; an assertion that was weakened or deleted while its code changed; a removed test with no replacement that covers the same behavior; a `//nolint`, `# type: ignore`, or `eslint-disable` added to silence a new finding; an old symbol, file, or package left in place after the diff moved its logic elsewhere. Report the file:line and what is missing. Exempt a placeholder that names an existing ticket id.",
+      "severity": "high",
+      "profile": "medium"
     }
   ]
 }

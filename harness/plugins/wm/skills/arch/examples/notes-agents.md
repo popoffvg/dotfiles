@@ -19,7 +19,7 @@ Require `/code verify` to pass before `/code impl TODO-N` or `/code auto`. Each 
 
 | Path | Holds | Written by |
 |------|-------|------------|
-| `spec.md` | Target picture + the ledger (line roster: `arch:ref-write.md` § Spec-Readiness Checklist) + the Plan with its wave table | `/code new`, `/code revise` |
+| `spec.md` | Target picture + the ledger (line roster: `arch:ref-write.md` § Spec-Readiness Checklist) + the Plan with its stream table | `/code new`, `/code revise` |
 | `GLOSSARY.md` | Project ubiquitous language — every term the spec uses | every phase |
 | `RULES.md` | What to raise with the human at each step, and what to decide alone | `/code new` Step 0.6 |
 | `PATTERNS.md` | Implementation patterns + reference files the increments follow — for the implementer, not the human | `/code new` Step 0, then any subcommand that finds a pattern |
@@ -27,7 +27,7 @@ Require `/code verify` to pass before `/code impl TODO-N` or `/code auto`. Each 
 | `adr/` | `NNNN-slug.md` — one ADR per topic; a file here is live, and `status: approved` is set by the operator alone | every phase, with the `adr` skill |
 | `QUESTIONS.md` | One `## <slug>` section per open question; the spec is not ready while it has one | every phase; an answer deletes its section |
 | `adr/archived/` | Deprecated and superseded ADRs — kept for the trail | a hook, on any ADR that stops being live |
-| `todos/` | `AGENTS.md` (the pair convention) + `TODO-N.md` + `TODO-N.agent.md` + `TODO-N.test.md` — one self-contained row per ledger row: the human half (Outcome, Delivers, New terms, Components, Surface, Flow changes, Increments, Commit), the test file (Autotest), and the agent half (Files, Pre-reads, Manual test) | `/code new` (the folder + `AGENTS.md`), `/code todo` (the pairs) |
+| `stream-<s>-<slug>/todos/` | one folder per stream of the ledger (a user scenario, one git-spice stack of PRs): `AGENTS.md` (the pair convention) + `TODO-N.md` + `TODO-N.agent.md` + `TODO-N.test.md` — one self-contained row per ledger row: the human half (Outcome, Delivers, New terms, Components, Surface, Flow changes, Increments, Commit), the test file (Autotest), and the agent half (Files, Pre-reads, Manual test) | `/code new` (the folder + `AGENTS.md`), `/code todo` (the pairs) |
 | `research/` | Explore-phase artifacts — every fact with its source; ADRs cite them | `/dive docs` |
 
 ## Read order
@@ -42,7 +42,7 @@ Require `/code verify` to pass before `/code impl TODO-N` or `/code auto`. Each 
    skill, which searches the ADRs in a subagent and returns the chain. Reading it by hand is
    `~/.claude/scripts/wm-adr-index.py adr` (add `-m <regex>` for your terms), then the title of
    each match, then only the ADRs that bear on your task.
-6. `todos/TODO-N.md` — what to build, one increment at a time, and what proves it, then `todos/TODO-N.agent.md` — the files and pre-reads of each increment. Self-contained: read the pair and the generated rules alone, implement it alone.
+6. `stream-<s>-<slug>/todos/TODO-N.md` (`TODO-N` = `TODO-S<s>-<n>`) — what to build, one increment at a time, and what proves it, then `TODO-N.agent.md` beside it — the files and pre-reads of each increment. Self-contained: read the pair and the generated rules alone, implement it alone.
 7. `PATTERNS.md` — before writing code: the patterns that body's increments follow, and the files to pre-read.
 
 Ignore `adr/archived/` unless you are auditing history. Those ADRs were deprecated or superseded.
@@ -69,7 +69,7 @@ Ignore `adr/archived/` unless you are auditing history. Those ADRs were deprecat
   reference files live there. A pattern with no example in the repo is a decision — `adr/`.
 - **The ledger holds outcomes, not bodies.** No file paths, no checkboxes in `spec.md`.
 - **Every new term goes in `GLOSSARY.md`** in the same edit that introduces it.
-- **Spec scaffolding stays out of the code.** No TODO number, step number, wave, layer number, or
+- **Spec scaffolding stays out of the code.** No TODO number, step number, stream number, layer number, or
   file name from this corpus in source, identifiers, comments, or commit bodies. Name the work by
   its domain term: step 3 "calculate liabilities" becomes `calculateLiabilities` — never `step3`
   or "next step 4". If the step has no domain name, add one to `GLOSSARY.md` first.
@@ -77,7 +77,7 @@ Ignore `adr/archived/` unless you are auditing history. Those ADRs were deprecat
 
 ## Status
 
-`spec.md` frontmatter `status`: `init → review → impl`. Each `todos/TODO-N.md` frontmatter
+`spec.md` frontmatter `status`: `init → review → impl`. Each `stream-<s>-<slug>/todos/TODO-N.md` frontmatter
 `status`: `todo → impl → verify → done`, with `blocked` as the failure branch. `TODO-N.agent.md`
 carries no frontmatter — the pair has one status.
 An open question in `QUESTIONS.md` blocks the gate — list them with

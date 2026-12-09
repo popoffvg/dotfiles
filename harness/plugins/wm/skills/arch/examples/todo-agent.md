@@ -1,8 +1,8 @@
-# TODO-1 — agent
+# TODO-S1-1 — agent
 
-**Design:** [TODO-1.md](TODO-1.md) — Outcome, Components, Flow changes, **Increments** (the work, its diffs, and its commits). Tests: [TODO-1.test.md](TODO-1.test.md).
+**Design:** [TODO-S1-1.md](TODO-S1-1.md) — Outcome, Components, Flow changes, **Increments** (the work, its diffs, and its commits). Tests: [TODO-S1-1.test.md](TODO-S1-1.test.md).
 
-> A filled `<notes-dir>/todos/TODO-N.agent.md` — **the agent half of the pair**. Copy the section
+> A filled `<notes-dir>/stream-<s>-<slug>/todos/TODO-N.agent.md` — **the agent half of the pair**. Copy the section
 > order and the shape of each section, and delete the `>` lines — each one states the rules for the
 > piece above it.
 >

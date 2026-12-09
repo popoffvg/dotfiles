@@ -58,18 +58,16 @@ elif [[ -x "$oq" ]]; then
 fi
 
 # TODO ledger: count each lifecycle state and remember the first file per state.
-# One ledger row is two files — TODO-N.md carries the status; TODO-N.agent.md carries the
-# increments and has no frontmatter. Count the human halves only, or every row counts twice.
+# One ledger row is three files in stream-<s>-<slug>/todos/ — TODO-S<s>-<n>.md carries the
+# status; the .agent.md and .test.md files have no frontmatter. Count the human halves only.
 entries=()
 total=0
-if [[ -d "$notes/todos" ]]; then
-  while IFS= read -r f; do
-    st=$(fm_status "$f") || true
-    st=${st:-unknown}
-    total=$((total + 1))
-    entries+=("$st"$'\t'"$f")
-  done < <(find "$notes/todos" -maxdepth 1 -name 'TODO-*.md' ! -name '*.agent.md' -type f | sort -V)
-fi
+while IFS= read -r f; do
+  st=$(fm_status "$f") || true
+  st=${st:-unknown}
+  total=$((total + 1))
+  entries+=("$st"$'\t'"$f")
+done < <(find "$notes" -mindepth 3 -maxdepth 3 -path "$notes/stream-*/todos/TODO-*.md" ! -name '*.agent.md' ! -name '*.test.md' -type f | sort -V)
 
 # The TODO to focus on, most-urgent state first.
 cur=""
@@ -130,7 +128,7 @@ if ((total > 0)); then
   echo "TODO ledger: $total total —${ledger}"
   [[ -n "$cur" ]] && echo "current TODO: $(basename "${cur%.md}") ($cur_state) — $cur"
 else
-  echo "TODO ledger: no todos/TODO-N.md + TODO-N.agent.md rows yet"
+  echo "TODO ledger: no stream-<s>-<slug>/todos/TODO-S<s>-<n>.md rows yet"
 fi
 echo "NEXT: $next"
 echo "Read ${CLAUDE_PLUGIN_ROOT}/skills/code/SKILL.md and the files named above rather than trusting recalled state."

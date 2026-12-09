@@ -15,7 +15,7 @@ Todoist holds the state of the work. `.notes/` holds the text of the work.
 | `impl` | `TODO-N` `status: impl` | `td task move id:<id> --section "In Progress"`. | `In Progress` |
 | review gates, PR | `status: verify` | Open the PR with the task URL in the body. Move the task to `In Review` and comment the PR URL on it. | `In Review` |
 | merge | `status: done` | The operator merges. When `gh pr view` shows the PR merged, run `td task complete id:<id>`. | Completed |
-| `auto` | the whole ledger | The same moves, one task at a time, in wave order. A blocked TODO gets a comment with the reason and stays in `In Progress`. | per task |
+| `auto` | the whole ledger | The same moves, one task at a time, stream by stream, each stream in stack order. A blocked TODO gets a comment with the reason and stays in `In Progress`. | per task |
 | `revise` | spec `status: review` | Comment the drift on the `SPEC:` task, uncomplete it, and move it back to `Spec review`. | `Spec review` |
 | `fix` | thought, then code | One new task with the label `bug` in `In Progress`, with a comment that links the TODO task it fixes. | `In Progress` |
 

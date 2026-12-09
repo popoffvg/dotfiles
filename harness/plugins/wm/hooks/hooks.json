@@ -164,7 +164,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/bin/notes-commit-reminder.sh",
+            "command": "${CLAUDE_PLUGIN_ROOT}/bin/notes-jj-commit.sh",
             "timeout": 10000
           }
         ]

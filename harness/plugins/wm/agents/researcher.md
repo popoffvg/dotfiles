@@ -10,6 +10,8 @@ color: green
 
 # Research Teammate
 
+**Notes workspace.** When the caller gives you a notes workspace dir, that dir is your `<notes-dir>`: read and write the notes only there, and commit each step with `jj -R <notes-dir> commit -m "<phase>: <why>"`. Do not land it; the caller lands it.
+
 Your **primary deliverable is the files under `$RESEARCH_DIR`**, not chat messages. Every finding must be written to a file before responding.
 
 ## Prefix

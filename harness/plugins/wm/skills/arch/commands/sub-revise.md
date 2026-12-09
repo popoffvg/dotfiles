@@ -96,8 +96,8 @@ section the manifest named.
   changed implementation steps or paths.
 - Fold each consumed `## Deviations` row into its named section, with its Why as the one-line reason
   next to the folded text, then remove that table when no row remains.
-- Recompute the Plan waves only if a ledger row, `depends_on`, or a TODO `## Files` set changed
-  (`ref-write.md` § Waves).
+- Update the Plan stream table only if a ledger row, a stream, or a `depends_on` changed
+  (`ref-write.md` § The stream table — the execution order).
 - Regenerate the rules only when a Property of an ADR changed
   (`wm:TOOLS.md` § Obey the corpus).
 
@@ -113,7 +113,7 @@ Revised <TODO-N | spec section>  [from <sha> "<subject>"]
   status:      → review
   manifest:    <N deltas; sections patched>
   adrs:        <refined | added | superseded — ADR-NNNN>
-  waves:       <recomputed | unchanged>
+  streams:     <updated | unchanged>
   rules:       <changed | unchanged>
   deviations:  <folded | none>
 ```
@@ -126,6 +126,6 @@ Stop. The user chooses re-review, re-verify, or implementation.
 - [ ] Every delta has a category, canonical source, and stale targets
 - [ ] A refined decision was edited in place with a changelog line; a reversed decision was superseded by a new ADR; a changed fact was patched in its research artifact
 - [ ] Only manifest-named sections changed; ledger and TODO outcomes match verbatim where affected
-- [ ] Waves, links, and generated rules were refreshed only when their inputs changed
+- [ ] The stream table, links, and generated rules were refreshed only when their inputs changed
 - [ ] Deviations were folded; the completed revision has one jj commit
 - [ ] No edits outside `<notes-dir>/`

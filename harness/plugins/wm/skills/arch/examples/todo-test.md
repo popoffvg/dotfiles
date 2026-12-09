@@ -1,8 +1,8 @@
-# TODO-1 — tests
+# TODO-S1-1 — tests
 
-**Design:** [TODO-1.md](TODO-1.md) — Outcome, Components, Flow changes, Increments and their commits.
+**Design:** [TODO-S1-1.md](TODO-S1-1.md) — Outcome, Components, Flow changes, Increments and their commits.
 
-> A filled `<notes-dir>/todos/TODO-N.test.md` — **the test file of the row**. It holds one section, `## Autotest`, and nothing else. Copy the shape and delete the `>` lines, except the `> **Check:**` line under each level, which the copy keeps (the **Rules every section shares** note in `examples/todo.md`).
+> A filled `<notes-dir>/stream-<s>-<slug>/todos/TODO-N.test.md` — **the test file of the row**. It holds one section, `## Autotest`, and nothing else. Copy the shape and delete the `>` lines, except the `> **Check:**` line under each level, which the copy keeps (the **Rules every section shares** note in `examples/todo.md`).
 >
 > **No budget.** No line count applies here: one case per promise the Outcome makes, however many that is. A case left out to keep the file short is a promise nobody tests. `budget-check.py` checks this file only for a section that belongs in another file of the row.
 >
@@ -72,7 +72,7 @@ Scenario: rotation-keeps-the-user
 
 ### E2E
 
-> **Check:** each case starts where a real user or caller starts, and checks only what that user can see.
+> **Check:** each case starts where a real user or caller starts, checks only what that user can see, and is a happy path. Find the error or edge case that belongs in a unit row.
 
 - **Under test:** `POST /auth/refresh` on the running server — a client keeps a working session across a refresh, and a retired token buys nothing.
 - **Target files:** `test/e2e/auth_refresh_test.go` (create)
@@ -85,22 +85,9 @@ Scenario: refreshed-session-keeps-working
   When the client refreshes with the refresh token of "P0"
   Then the server returns the pair "P1"
   And GET /me with the access token of "P1" answers 200
-
-@e2e
-Scenario: replayed-token-fails-and-live-pair-works
-  Given "u1" refreshed the pair "P0" and the server returned the pair "P1"
-  When the client refreshes with the refresh token of "P0" again
-  Then the refresh answers 409
-  And GET /me with the access token of "P1" still answers 200
-
-@e2e
-Scenario: expiry-ends-access-on-both-tokens
-  Given "u1" logged in and the server returned the pair "P0"
-  And the 15-minute TTL has passed
-  When the client refreshes with the refresh token of "P0"
-  Then the refresh answers 401
-  And GET /me with the access token of "P0" answers 401
 ```
+
+The refused refreshes (`reused-token-is-refused`, `expired-token-is-refused`) are unit rows, so the E2E level does not repeat them.
 
 - **Command:** `go test -tags e2e ./test/e2e/ -run TestAuthRefresh`
 
@@ -123,6 +110,8 @@ Scenario: expiry-ends-access-on-both-tokens
 >
 > **Unit cases are the rows of a pairwise `Scenario Outline`.** The **Factors** table comes first: a factor is an input of the symbol under test, and its values are words. The outline has one `Examples` row per case, a `case` column with the slug, one column per factor, and an `expected` column. Every row sets every factor; the line under the block states the pairwise property and the excluded pairs. **Added cases** holds what pairwise cannot find: boundary values outside the factor values, the shape of a fixed bug, a property. A property scenario names its domain in its `Given`: `any <domain>, pinned at <known edges>`. The rules are `test-suite:ref-readable-output.md` § The unit tier ships its pairwise outline.
 >
+> **E2E keeps only the happy path.** One scenario per capability of the Outcome, where the call succeeds. Every error, refusal, boundary, restart, and concurrent case is a unit row. The E2E proves the wiring between the parts, and a unit row proves each branch. An E2E case that repeats a unit row adds only run time.
+>
 > **E2E cases start where a real caller starts.** The `Given` is the state a user or a client builds through the entry point, the `When` is one call of the entry point, and the `Then` is what that caller sees. The rules are `test-suite:ref-readable-output.md` § Integration and E2E cases are scenarios.
 >
 > Every case traces to the Outcome or to a generated rule this TODO can violate, both directions — an Outcome promise with no case is a coverage gap, a case the Outcome never made is scope creep.
@@ -131,7 +120,7 @@ Scenario: expiry-ends-access-on-both-tokens
 >
 > A level that genuinely cannot exist is written `none — <one-line concrete reason>`, and the reason names what makes it impossible. Auto-reject: "covered by the unit test", "trivial", "no e2e harness" (name the missing harness and add a TODO for it instead). A pure refactor may set `E2E: none — no observable behavior changes; unit suite pins the reshaped API`, but only when the Outcome itself claims no new capability.
 >
-> A TODO whose Outcome is not observable end-to-end alone defers: `none — observable only via TODO-3; its E2E case asserts this path`. Three rules bind that deferral:
+> A TODO whose Outcome is not observable end-to-end alone defers: `none — observable only via TODO-S1-3; its E2E case asserts this path`. Three rules bind that deferral:
 >
 > - **The named TODO must exist in the ledger**, and its `## Autotest` `E2E` must carry a case that asserts this path. A deferral to a TODO whose E2E never mentions it is an untested path with a citation.
 > - **Deferring to a Manual test does not count.** `Manual test` catches what no suite can see; it is not the automated cover this level claims.

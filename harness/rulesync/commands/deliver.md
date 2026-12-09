@@ -1,6 +1,6 @@
 ---
 name: deliver
-description: Drive one PR to merge: triage the merge blockers, then fix red CI until it merges.
+description: Drive one PR to merge without questions: clear the blockers, then fix red CI until it merges.
 disable-model-invocation: true
 ---
 

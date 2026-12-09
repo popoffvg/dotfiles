@@ -60,6 +60,7 @@ eval "$(sg completions zsh)"
 
 # Use Apple clang for CGO (nanobrew LLVM lacks macOS SDK sysroot)
 export CC=/usr/bin/clang
+export CXX=/usr/bin/clang++
 
 # Corp TLS: combined cert bundle (system + corp proxy certs). Only on a machine
 # that has one - Node prints a warning on every start if the file is missing.
@@ -70,6 +71,11 @@ export PATH=$PATH:$HOME/.cargo/bin
 export PATH=$PATH:"$(go env GOPATH)/bin"
 export PATH=$PATH:~/local/bin
 
+
+# A herdr-core terminal that miZed did not start (a side tab, hc run) still talks to miZed.
+if [[ -n ${HC_TERMINAL_ID:-} && -z ${MIZED:-} && -s $HOME/.mized-mcp-address ]]; then
+  export MIZED=1 MIZED_MCP_ADDRESS_FILE=$HOME/.mized-mcp-address
+fi
 
 case ${MIZED:-}:${ZED_TERM:-} in
   1:*) export EDITOR="${EDITOR:-mized -e --wait}" ;;

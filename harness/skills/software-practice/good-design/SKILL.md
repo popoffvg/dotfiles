@@ -40,7 +40,7 @@ A review after the code is the near alternative. It finds the cost after the age
 3. **Find the neighbor.** Find up to two places that do the same kind of feature, and read how they pay for it. Done when `neighbor-pattern` passes.
 4. **Price the designs.** Write the design the task first suggests, then the design that moves the work out of the guarded phase. Get the real size of each input from production data, a test fixture, a doc, or the user. Done when `cost-has-size` passes.
 5. **Choose.** When the cheapest design loses something the task may need, ask the user before the edit, with the loss in one sentence, and wait for the answer. Done when the block passes every property and the user answered each question.
-6. **Verify blind.** After the last edit, follow `## For the caller` in `~/.claude/agents/good-design-verifier.md`, once per change for all good-design skills. When the code departs from the chosen design, update the block. Done when the verifier returns PASS or each finding is fixed or answered.
+6. **Verify in review.** The `good-design-dry`, `good-design-kiss`, `good-design-solid`, and `good-design-phase-cost` rules of the personal `reviewrules` set check the diff in the quality gate. When the code departs from the chosen design, update the block. Done when `reviewrules` reports no finding of these rules, or each finding is fixed or answered.
 
 ## Checks
 

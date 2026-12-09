@@ -66,7 +66,7 @@ scan_terms() {
   ' "$client_names" "$1" | sort -u -t: -k1,1 -k2,2n
 }
 
-ask_codex() {
+ask_claude() {
   local payload=$1
   perl -e '
     my ($limit, $prefix) = @ARGV[0, 1];
@@ -87,8 +87,9 @@ ask_codex() {
   export prompt here
   # shellcheck disable=SC2016
   ls "$work"/chunk.* | xargs -P 8 -I{} sh -c '
-    unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_COMMON_DIR
-    uv run --no-project --with websockets==15.0.1 python "$here/codex-verdict.py" "$1" >"$1.out" 2>"$1.err" || : >"$1.out"
+    unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_COMMON_DIR CLAUDECODE
+    claude -p --model sonnet --effort medium --system-prompt "$prompt" --tools "" --setting-sources "" \
+      --strict-mcp-config --disable-slash-commands --no-session-persistence <"$1" >"$1.out" 2>"$1.err" || : >"$1.out"
   ' _ {}
   local verdict=0 chunk
   for chunk in "$work"/chunk.???; do
@@ -100,7 +101,7 @@ ask_codex() {
       verdict=1
       ;;
     *)
-      echo "client-check: Codex gave no verdict"
+      echo "client-check: Claude gave no verdict"
       verdict=1
       ;;
     esac
@@ -129,7 +130,7 @@ add_client_names() {
 write_payload "$@" >"$work/payload"
 grep -q -v '^== ' "$work/payload" || exit 0
 
-key=$(cat "$work/payload" "$client_names" "$here/prompt.md" <(echo "codex:$level") 2>/dev/null | shasum -a 256 | cut -c1-40)
+key=$(cat "$work/payload" "$client_names" "$here/prompt.md" <(echo "claude:$level") 2>/dev/null | shasum -a 256 | cut -c1-40)
 verdict_file="$state/verdicts/$key"
 if [ ! -f "$verdict_file" ]; then
   {
@@ -137,11 +138,11 @@ if [ ! -f "$verdict_file" ]; then
     findings=$(scan_terms "$work/payload")
     [ -n "$findings" ] && { echo "$findings"; status=1; }
     if [ "$status" = 0 ] && [ "$level" != grep ] && [ "$mode" != message ]; then
-      ask_codex "$work/payload" || status=1
+      ask_claude "$work/payload" || status=1
     fi
     echo "status=$status"
   } >"$verdict_file.$$" 2>&1
-  if grep -q 'Codex gave no verdict' "$verdict_file.$$"; then
+  if grep -q 'Claude gave no verdict' "$verdict_file.$$"; then
     mv "$verdict_file.$$" "$work/verdict"
     verdict_file=$work/verdict
   else

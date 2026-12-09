@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Fallback commit of the .notes jj repo. notes-commit-reminder.sh calls it on the
-# second stop of a turn; Codex calls it at route end. Acts only when a
+# Commit of the .notes jj repo. The Stop hook runs it at the end of every turn;
+# Codex calls it at route end. Acts only when a
 # .notes/.jj repo exists (walks up from cwd, same as notes-locate.sh).
 # No-op when: jj absent, no .notes/.jj, or the working copy has no changes.
 set -euo pipefail
@@ -16,18 +16,10 @@ lib="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/notes-store.sh"
 source "$lib"
 notes=$(notes_find_dir "$CWD") || exit 0
 
-# jj auto-snapshots the working copy on any command; skip if nothing changed
-# to avoid empty commits.
-diff=$(jj -R "$notes" diff -s 2>/dev/null)
-[[ -z "$diff" ]] && exit 0
-
-# Fallback only: phases commit intentful "<phase>: <why>" messages themselves
-# (see references/jj-notes.md). This catches work left uncommitted at session
-# end — it can't know intent, so it names the changed basenames (capped).
-# jj diff -s lines are "<op> <path>"; take the paths, basename, unique.
-names=$(echo "$diff" | awk '{print $2}' | xargs -n1 basename 2>/dev/null | sort -u)
-count=$(echo "$names" | grep -c .)
-list=$(echo "$names" | head -6 | paste -sd, - | sed 's/,/, /g')
-[[ "$count" -gt 6 ]] && list="$list, +$((count - 6)) more"
-jj -R "$notes" commit -m "session end (uncommitted): $list" >/dev/null 2>&1 || true
+# $notes is this session's own workspace: the store for the main checkout, or
+# the `wt-<name>` workspace for a linked worktree. Agent workspaces land through
+# notes-workspace.sh. The fallback message names the changed basenames, since
+# the hook cannot know the intent.
+notes_commit "$notes" || true
+notes_land "$notes" || true
 exit 0

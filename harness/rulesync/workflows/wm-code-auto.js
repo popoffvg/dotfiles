@@ -1,15 +1,15 @@
 export const meta = {
   name: 'wm-code-auto',
-  description: 'Drive the whole wm ledger unattended: every open TODO through implementation and the reviewrules review, then optional deploy, then the E2E verification',
-  whenToUse: 'Running /code auto deterministically: read the ledger, run wm-code-impl per open TODO in wave order, carry LESSONS.md between rounds, block a stuck TODO and drop its dependents, then deploy (optional) and verify end-to-end. The review replaces the human — nothing pauses for approval.',
+  description: 'Drive the whole wm ledger unattended: every open TODO through implementation and the reviewrules review, then optional deploy, then the E2E verification of each stream',
+  whenToUse: 'Running /code auto deterministically: read the ledger, run the streams in parallel and wm-code-impl per open TODO of a stream in stack order, carry LESSONS.md between rounds, block a stuck TODO and drop its dependents, then deploy (optional) and verify end-to-end. The review replaces the human — nothing pauses for approval.',
   phases: [
-    { title: 'Ledger', detail: 'read spec.md + every todos/TODO-N.md → the work list' },
+    { title: 'Ledger', detail: 'read spec.md + every stream-<s>-<slug>/todos/TODO-S<s>-<n>.md → the work list' },
     { title: 'Squash', detail: "fold the round's fixups into the TODO's one commit, distilling them into GOTCHAS.md" },
     { title: 'Lessons', detail: 'append what the round taught to LESSONS.md' },
     { title: 'Capture', detail: 'capture-gotcha on the traps the round met outside the fixups' },
     { title: 'Status', detail: 'verify→done | blocked, ledger row, jj commit the notes-dir' },
     { title: 'Deploy', detail: 'the project deploy task — skipped when absent or turned off' },
-    { title: 'Verify', detail: "the last ledger TODO's E2E command" },
+    { title: 'Verify', detail: "the E2E command of each stream" },
     { title: 'Fix', detail: 'sub-fix.md on a red deploy or a red E2E' },
     { title: 'Reconcile', detail: 'read every TODO status back off disk so the report matches the notes' },
   ],
@@ -52,26 +52,39 @@ const MAX_TAIL_ROUNDS = 3
 const LEDGER = {
   type: 'object',
   additionalProperties: false,
-  required: ['todos', 'e2eCommand'],
+  required: ['todos', 'e2e'],
   properties: {
     todos: {
       type: 'array',
-      description: 'every TODO whose status is not done, in wave order',
+      description: 'every TODO whose status is not done, grouped by stream, each stream in stack order',
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['todo', 'status'],
+        required: ['todo', 'stream', 'path', 'status'],
         properties: {
-          todo: { type: 'string', description: 'the N of todos/TODO-N.md' },
-          wave: { type: 'string' },
+          todo: { type: 'string', description: 'the S<s>-<n> of TODO-S<s>-<n>' },
+          stream: { type: 'string', description: 'the S<s> of the stream' },
+          path: { type: 'string', description: 'the path of the human half, <notes-dir>/stream-<s>-<slug>/todos/TODO-S<s>-<n>.md' },
           status: { type: 'string' },
-          dependsOn: { type: 'array', items: { type: 'string' }, description: 'the N of each depends_on TODO' },
+          dependsOn: { type: 'array', items: { type: 'string' }, description: 'the S<s>-<n> of each depends_on TODO' },
           risk: { type: 'string', description: 'the risk frontmatter value without its # comment: red, yellow, green, or a legacy 1-5' },
         },
       },
     },
-    e2eCommand: { type: 'string', description: "the E2E command from the LAST ledger TODO's ## Autotest, or the literal none" },
-    e2eTodo: { type: 'string', description: 'which TODO that E2E command came from' },
+    e2e: {
+      type: 'array',
+      description: 'one entry per ledger stream, in stream order',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['stream', 'todo', 'command'],
+        properties: {
+          stream: { type: 'string', description: 'the S<s> of the stream' },
+          todo: { type: 'string', description: "the S<s>-<n> that the stream's **E2E:** line names" },
+          command: { type: 'string', description: "the E2E command from that TODO's ## Autotest, or the literal none" },
+        },
+      },
+    },
     deployTask: { type: ['string', 'null'], description: 'the project deploy command if one is configured, else null' },
     lessonsCreated: { type: 'boolean', description: 'true when LESSONS.md did not exist and you created it' },
   },
@@ -105,7 +118,7 @@ const TRUTH = {
         additionalProperties: false,
         required: ['todo', 'status'],
         properties: {
-          todo: { type: 'string', description: 'the bare N of todos/TODO-N.md' },
+          todo: { type: 'string', description: 'the bare S<s>-<n> of TODO-S<s>-<n>' },
           status: { type: 'string', description: 'the frontmatter status verbatim' },
         },
       },
@@ -145,11 +158,11 @@ const safetyClause =
 phase('Ledger')
 const ledger = await agent(
   `Read the wm ledger in ${notesDir} and report it. Do not edit source, do not implement anything.\n` +
-    `1. Read ${notesDir}/spec.md (frontmatter, the ledger, the ## Plan wave table) and every ${notesDir}/todos/TODO-N.md.\n` +
-    `2. Return every TODO whose frontmatter status is not "done", ordered by the wave table (widest wave first) ` +
-    `and, inside a wave, by ascending layer — the order ${PLUGIN}/skills/arch/references/ref-write.md § TODO ordering and waves defines. ` +
-    `Carry each one's depends_on as the bare TODO numbers, and its risk value.\n` +
-    `3. Return e2eCommand: the E2E command from the ## Autotest of the LAST TODO in the ledger (the literal string "none" if that level is written none), and e2eTodo.\n` +
+    `1. Read ${notesDir}/spec.md (frontmatter, the ledger, the ## Plan stream table) and every ${notesDir}/stream-<s>-<slug>/todos/TODO-S<s>-<n>.md.\n` +
+    `2. Return every TODO whose frontmatter status is not "done", grouped by stream and, inside a stream, in stack order (position 1 first) — ` +
+    `the order ${PLUGIN}/skills/arch/references/ref-write.md § The stream table — the execution order defines. ` +
+    `Carry each one's stream, the path of its file, its depends_on as bare S<s>-<n> ids (cross-stream edges only), and its risk value.\n` +
+    `3. Return e2e: one entry per ### Stream heading of the ledger — its S<s>, the S<s>-<n> its **E2E:** line names, and the E2E command from the ## Autotest of that TODO (the literal string "none" if that level is written none).\n` +
     `4. Return deployTask: the project's deploy command if one is configured (read ${notesDir}/AGENTS.md, then mise tasks / Makefile / package.json scripts — do not invent one), else null.\n` +
     `5. Create ${lessonsFile} if it is missing and set lessonsCreated. Do NOT leave it empty — the first TODO ` +
     `runs against whatever this file says, so an empty file guarantees the first round learns the environment the ` +
@@ -165,27 +178,49 @@ if (!ledger) return { result: 'ERROR', stage: 'ledger' }
 const workList = ledger.todos || []
 log(`work list: ${workList.length ? workList.map((t) => `TODO-${t.todo}(${t.status})`).join(' → ') : '(empty — straight to the tail)'}`)
 
-// ── step 2 · the TODO round, once per TODO ───────────────────────────────────
+// ── step 2 · the streams in parallel, the TODOs of one stream in stack order ──
 const done = []
 const blocked = []
 const skipped = []
 const lessons = []
 const squashFailures = []
 
-for (const item of workList) {
-  const deps = item.dependsOn || []
-  const blocker = deps.find((d) => blocked.some((b) => b.todo === d) || skipped.some((s) => s.todo === d))
-  if (blocker) {
-    skipped.push({ todo: item.todo, reason: `depends_on TODO-${blocker}, which is blocked` })
-    log(`TODO-${item.todo}: skipped — depends on blocked TODO-${blocker}`)
-    continue
-  }
+// Each TODO settles to 'done', 'blocked', or 'skipped'. A TODO of another stream waits on it
+// through depends_on; the next TODO of its own stream waits by the stack order.
+const settleTodo = new Map()
+const todoOutcome = new Map(workList.map((item) => [item.todo, new Promise((resolve) => settleTodo.set(item.todo, resolve))]))
+const streams = new Map()
+for (const item of workList) streams.set(item.stream, [...(streams.get(item.stream) || []), item])
 
-  log(`TODO-${item.todo} (${item.wave || 'no wave'}) → implement + review`)
+async function runStream(stack) {
+  let stackBlocker = null
+  for (const item of stack) {
+    const crossDeps = (item.dependsOn || []).filter((d) => todoOutcome.has(d))
+    const crossOutcomes = await Promise.all(crossDeps.map((d) => todoOutcome.get(d)))
+    const crossBlocker = crossDeps.find((_, i) => crossOutcomes[i] !== 'done')
+    let outcome = 'skipped'
+    if (stackBlocker) {
+      skipped.push({ todo: item.todo, reason: `the earlier TODO-${stackBlocker} of its stream did not finish` })
+      log(`TODO-${item.todo}: skipped — the earlier TODO-${stackBlocker} of its stream did not finish`)
+    } else if (crossBlocker) {
+      skipped.push({ todo: item.todo, reason: `depends_on TODO-${crossBlocker}, which did not finish` })
+      log(`TODO-${item.todo}: skipped — depends on TODO-${crossBlocker}, which did not finish`)
+    } else {
+      outcome = await runTodo(item)
+    }
+    if (outcome !== 'done' && !stackBlocker) stackBlocker = item.todo
+    settleTodo.get(item.todo)(outcome)
+  }
+}
+
+await Promise.all([...streams.values()].map(runStream))
+
+async function runTodo(item) {
+  log(`TODO-${item.todo} (stream ${item.stream}) → implement + review`)
   // A child that throws blocks its TODO — it never ends the run (sub-auto.md Step 2, last rule).
   let round = null
   try {
-    round = await workflow('wm-code-impl', { todo: item.todo, risk: item.risk, notesDir, lessonsFile, maxGateFails })
+    round = await workflow('wm-code-impl', { todo: item.todo, path: item.path, risk: item.risk, notesDir, lessonsFile, maxGateFails })
   } catch (err) {
     round = { result: 'ERROR', stage: 'child-workflow', blocker: `wm-code-impl threw: ${err && err.message ? err.message : err}` }
     log(`TODO-${item.todo}: ${round.blocker}`)
@@ -198,7 +233,7 @@ for (const item of workList) {
     phase('Squash')
     const squashed = await agent(
       safetyClause +
-        `Squash the fixup trail of ${notesDir}/todos/TODO-${item.todo}.md: follow ${PLUGIN}/skills/impl/commands/sub-squash.md, scoped to THIS TODO only.\n` +
+        `Squash the fixup trail of ${item.path}: follow ${PLUGIN}/skills/impl/commands/sub-squash.md, scoped to THIS TODO only.\n` +
         `Fold every --fixup commit this round produced into the TODO's own commit (git rebase --autosquash), so the TODO leaves exactly one commit behind. ` +
         `Touch no commit that belongs to an earlier TODO.\n` +
         `Its distill step is where a fixup becomes a gotcha — follow the capture-gotcha skill (${PLUGIN}/skills/capture-gotcha/SKILL.md) on every repeatable mistake the fixups reveal, and skip the one-off typos.\n` +
@@ -217,7 +252,7 @@ for (const item of workList) {
   // 2.5 — what the round taught, before the status is settled.
   phase('Lessons')
   const scribe = await agent(
-    `Append to ${lessonsFile} what implementing ${notesDir}/todos/TODO-${item.todo}.md just taught. Append only — never rewrite an existing entry.\n` +
+    `Append to ${lessonsFile} what implementing ${item.path} just taught. Append only — never rewrite an existing entry.\n` +
       `Write, from the gate history below: the findings that were real, the findings that were rejected plus the command that settled them, ` +
       `the gaps carried to a later TODO, and the process facts. Group each entry by WHEN the lesson bites (the file or step it applies to), ` +
       `not by which gate produced it, and name the Files it touches so a later round can match it.\n` +
@@ -236,7 +271,7 @@ for (const item of workList) {
   // 2.6 — LESSONS.md holds the round for this run; GOTCHAS.md holds the traps for every later spec.
   phase('Capture')
   await agent(
-    `Follow the capture-gotcha skill (${PLUGIN}/skills/capture-gotcha/SKILL.md) on the traps that implementing ${notesDir}/todos/TODO-${item.todo}.md met OUTSIDE its fixups — ` +
+    `Follow the capture-gotcha skill (${PLUGIN}/skills/capture-gotcha/SKILL.md) on the traps that implementing ${item.path} met OUTSIDE its fixups — ` +
       `a repo convention a gate named, a command that failed in a non-obvious way. ` +
       `The fixups themselves were already captured by the squash step; do not file them twice.\n` +
       `Follow the skill's own bar: a one-off, a status, or a fact the code already shows is skipped, not filed.\n` +
@@ -249,7 +284,7 @@ for (const item of workList) {
   phase('Status')
   const status = await agent(
     safetyClause +
-      `Settle the bookkeeping for ${notesDir}/todos/TODO-${item.todo}.md. Touch no project source.\n` +
+      `Settle the bookkeeping for ${item.path}. Touch no project source.\n` +
       (outcome === 'done'
         ? `Every gate is green: set the frontmatter status to "done" and fill this TODO's ledger row Commit in ${notesDir}/spec.md with the real sha (git log).\n` +
           `Then return outcome: one sentence of plain words saying what the system does now that it did not do before, ` +
@@ -271,6 +306,7 @@ for (const item of workList) {
   } else {
     blocked.push({ todo: item.todo, stage: round ? round.stage : 'child-died', blocker: round ? round.blocker || round.result : 'the child workflow died' })
   }
+  return outcome
 }
 
 // ── steps 3 + 4 · deploy, then verify end-to-end ─────────────────────────────
@@ -330,15 +366,23 @@ while (true) {
     }
   }
 
-  const e2e = ledger.e2eCommand
-  if (!e2e || e2e.toLowerCase() === 'none') {
-    tail.verify = { skipped: `the last ledger TODO (TODO-${ledger.e2eTodo}) declares E2E none` }
+  const runnable = (ledger.e2e || []).filter((entry) => entry.command && entry.command.toLowerCase() !== 'none')
+  if (!runnable.length) {
+    tail.verify = { skipped: 'every stream declares E2E none' }
     break
   }
 
   phase('Verify')
-  const run = await agent(runPrompt(e2e, 'end-to-end verification'), { agentType: 'effort-light', phase: 'Verify', schema: RUN, label: `e2e:r${tailRound}` })
-  tail.verify = run || { result: 'red', ran: e2e, output: 'verify agent died' }
+  tail.verify = { result: 'green', streams: [] }
+  for (const entry of runnable) {
+    const run = await agent(runPrompt(entry.command, `end-to-end verification of stream ${entry.stream}`), { agentType: 'effort-light', phase: 'Verify', schema: RUN, label: `e2e:${entry.stream}:r${tailRound}` })
+    const result = run || { result: 'red', ran: entry.command, output: 'verify agent died' }
+    tail.verify.streams.push({ stream: entry.stream, todo: entry.todo, ...result })
+    if (result.result !== 'green') {
+      tail.verify = { ...tail.verify, ...result, result: 'red' }
+      break
+    }
+  }
   if (tail.verify.result !== 'green') {
     // Deploy ran → the fix must be re-deployed, so the tail restarts at the deploy.
     // Deploy was skipped → re-resolving skips it again, so the same restart re-runs the E2E alone.
@@ -358,8 +402,8 @@ while (true) {
 phase('Reconcile')
 const truth = await agent(
   `Report the frontmatter status of each of these TODO files, nothing else. Change no files, run no tests.\n` +
-    workList.map((t) => `- ${notesDir}/todos/TODO-${t.todo}.md`).join('\n') +
-    `\nFor each, return its bare TODO number and the status string exactly as its frontmatter says.`,
+    workList.map((t) => `- ${t.path}`).join('\n') +
+    `\nFor each, return its bare S<s>-<n> id and the status string exactly as its frontmatter says.`,
   { agentType: 'effort-light', phase: 'Reconcile', schema: TRUTH, label: 'reconcile' },
 )
 

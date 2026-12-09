@@ -4,6 +4,10 @@
 A hibernated terminal keeps its shell, with `claude --resume <session>` typed at the
 prompt, and the label `claude.hibernated=<session>`. Press Enter in it, or run `wake`.
 
+Herdr Core restarts each terminal with a bare shell after a login. `watch` keeps the label
+`claude.session=<session>` on each terminal that runs Claude, and at its start it resumes
+every labeled terminal that has no Claude.
+
 usage: hc-hibernate.py sweep [<terminal>...] [--idle-minutes N] [--dry-run]
        hc-hibernate.py watch [--idle-minutes N]
        hc-hibernate.py wake (<terminal>... | --all)
@@ -12,6 +16,7 @@ Run it outside the command sandbox: it reads every process and the hc socket.
 """
 import argparse
 import json
+import os
 import shlex
 import subprocess
 import sys
@@ -21,6 +26,9 @@ from pathlib import Path
 
 IDLE_STATUSES = {"idle", "done"}
 HIBERNATED_LABEL = "claude.hibernated"
+SESSION_LABEL = "claude.session"
+# Zed hides the thread of a terminal with zed.closed=true.
+ZED_CLOSED_LABEL = "zed.closed"
 # The claude pid that did not exit after /exit, for example at a feedback-draft prompt; a second Enter there opens the draft.
 EXIT_BLOCKED_LABEL = "claude.exit-blocked"
 SESSION_FILES = Path.home() / ".claude" / "sessions"
@@ -28,6 +36,8 @@ BASH_TOOL_MARKER = "/.claude/shell-snapshots/"
 WATCH_PERIOD_SECONDS = 300
 EXIT_TIMEOUT_SECONDS = 30
 COMPACT_TIMEOUT_SECONDS = 600
+# Herdr Core starts the shells of restored terminals about 1.5 s after its own start.
+SHELL_START_SECONDS = 10
 
 
 @dataclass
@@ -42,7 +52,10 @@ def main() -> None:
     if args.command == "sweep":
         sweep(args.terminals, args.idle_minutes, args.dry_run)
     elif args.command == "watch":
+        time.sleep(SHELL_START_SECONDS)
+        restore()
         while True:
+            record_sessions()
             sweep([], args.idle_minutes, dry_run=False)
             time.sleep(WATCH_PERIOD_SECONDS)
     else:
@@ -61,6 +74,38 @@ def parse_args() -> argparse.Namespace:
     wake_command.add_argument("terminals", nargs="*")
     wake_command.add_argument("--all", action="store_true")
     return parser.parse_args()
+
+
+def restore() -> None:
+    running = {s.terminal for s in find_claude_sessions(read_processes())}
+    for terminal in list_terminals():
+        address = terminal["address"]
+        if address in running:
+            continue
+        labels = hc_json("get", address)["labels"]
+        session_id = labels.get(SESSION_LABEL)
+        hibernated_id = labels.get(HIBERNATED_LABEL)
+        if hibernated_id:
+            show_hibernated_prompt(address, hibernated_id, title="")
+            print(f"restore {address} hibernated session {hibernated_id}")
+        elif session_id:
+            hc("keys", address, "ctrl+e", "ctrl+u")
+            hc("send", address, f"claude --resume {session_id}")
+            hc("label", address, f"{ZED_CLOSED_LABEL}=false")
+            print(f"restore {address} session {session_id}")
+
+
+def record_sessions() -> None:
+    sessions = {s.terminal: s.session_id for s in find_claude_sessions(read_processes())}
+    for terminal in list_terminals():
+        address = terminal["address"]
+        labels = hc_json("get", address)["labels"]
+        recorded = labels.get(SESSION_LABEL) or ""
+        running = sessions.get(address, "")
+        if recorded != running:
+            hc("label", address, f"{SESSION_LABEL}={running}")
+        if running and labels.get(HIBERNATED_LABEL):
+            hc("label", address, f"{HIBERNATED_LABEL}=")
 
 
 def sweep(addresses: list[str], idle_minutes: float, dry_run: bool) -> None:
@@ -98,7 +143,7 @@ def wake(addresses: list[str], wake_all: bool) -> None:
             print(f"skip {address}: not hibernated")
             continue
         if address not in running:
-            hc("keys", address, "ctrl+u")
+            hc("keys", address, "ctrl+e", "ctrl+u")
             hc("send", address, f"claude --resume {session_id}")
         hc("label", address, f"{HIBERNATED_LABEL}=")
         print(f"wake {address} session {session_id}")
@@ -115,9 +160,14 @@ def hibernate(address: str, session: ClaudeSession, title: str) -> None:
         hc("label", address, f"{EXIT_BLOCKED_LABEL}={session.pid}")
         print(f"skip {address}: claude pid {session.pid} still runs {EXIT_TIMEOUT_SECONDS} s after /exit")
         return
-    hc("label", address, f"{HIBERNATED_LABEL}={session.session_id}")
+    hc("label", address, f"{HIBERNATED_LABEL}={session.session_id}", f"{SESSION_LABEL}=")
+    show_hibernated_prompt(address, session.session_id, title)
+
+
+def show_hibernated_prompt(address: str, session_id: str, title: str) -> None:
+    hc("keys", address, "ctrl+e", "ctrl+u")
     set_title = f"printf '\\e]0;%s\\a' {shlex.quote(title)}; " if title else ""
-    hc("send", address, f" clear; {set_title}echo 'Claude hibernated. Press Enter to resume.'; print -z 'claude --resume {session.session_id}'")
+    hc("send", address, f" clear; {set_title}echo 'Claude hibernated. Press Enter to resume.'; print -z 'claude --resume {session_id}'")
 
 
 def wait_for_exit(pid: int) -> bool:
@@ -137,7 +187,11 @@ def find_claude_sessions(processes: dict[int, tuple[int, str]]) -> list[ClaudeSe
     terminal_by_pid = {hc_json("get", t["address"])["pid"]: t["address"] for t in list_terminals()}
     sessions = []
     for path in SESSION_FILES.glob("*.json"):
-        record = json.loads(path.read_text())
+        try:
+            record = json.loads(path.read_text())
+        except (OSError, json.JSONDecodeError):
+            # Claude rewrites the file in place, so a read can catch it half written or deleted.
+            continue
         if record.get("kind") != "interactive" or record["pid"] not in processes:
             continue
         terminal = find_terminal(record["pid"], processes, terminal_by_pid)
@@ -179,7 +233,10 @@ def hc_json(*args: str) -> dict:
 
 
 def hc(*args: str) -> str:
-    result = subprocess.run(["hc", *args], capture_output=True, text=True)
+    env = os.environ.copy()
+    for key in ("HC_TERMINAL_ID", "HC_TERMINAL_SOCKET", "HC_SCOPE"):
+        env.pop(key, None)
+    result = subprocess.run(["hc", *args], capture_output=True, text=True, env=env)
     if result.returncode != 0:
         sys.exit(f"hc {' '.join(args)}: {result.stderr.strip() or result.stdout.strip()}")
     return result.stdout

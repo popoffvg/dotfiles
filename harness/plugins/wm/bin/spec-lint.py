@@ -26,6 +26,8 @@ import re
 import subprocess
 import sys
 
+from stream_layout import STREAM_DIR, TODO_ID
+
 BRICKS = {
     "command", "service", "flow", "gateway",
     "server", "consumer", "policy", "scheduler", "wiring",
@@ -81,25 +83,47 @@ BULLET_KEY = re.compile(r"^\s*[-*]\s*\*\*([^:*]+):?\*\*:?\s*(.*)$")
 LEVEL = re.compile(r"^\s*[-*]?\s*\*\*?(Unit|E2E)\*?\*?:?\s*(.*)$", re.IGNORECASE)
 TABLE_ROW = re.compile(r"^\s*\|(.+)\|\s*$")
 TABLE_RULE = re.compile(r"^\s*\|[\s:|-]+\|?\s*$")
-# A TODO id after `TODO-`: the global `18`, a split `18.2`, or the phase form `P7-1` and `P7-1.1`.
-TODO_ID = r"(?:P\d+-)?\d+(?:\.\d+)*"
 TODO_REF = re.compile(rf"\bTODO-({TODO_ID})\b")
+TODO_FILE = re.compile(rf"TODO-({TODO_ID})(?:\.(agent|test))?\.md")
+LEDGER_STREAM = re.compile(r"^### +Stream +S(\d+)\s+—\s+(\S+)\s*$")
+LEDGER_TODO = re.compile(rf"^#### +TODO-({TODO_ID})\s*$")
+PLAN_STREAM = re.compile(r"^S(\d+)\b")
 PROGRESS = re.compile(r"^(\d+)\s*/\s*(\d+)$")
 CODE_CALL = re.compile(r"`[A-Za-z_][\w.]*\([^`]*\)`")
 LANDED = re.compile(r"^\s*[`*]*(yes|no)\b", re.IGNORECASE)
 
 
-def table_header(lines):
-    for line in lines:
-        m = TABLE_ROW.match(line)
-        if m and not TABLE_RULE.match(line):
-            return [c.strip() for c in m.group(1).split("|")]
-    return []
-
-
 def todo_order(todo_id):
-    """Sort key: the global ids first, then the phase ids, each by its numbers."""
-    return (todo_id.startswith("P"), tuple(int(x) for x in re.findall(r"\d+", todo_id)))
+    """Sort key: the stream, then the position in its stack."""
+    return tuple(int(x) for x in re.findall(r"\d+", todo_id))
+
+
+def stream_of(todo_id):
+    return todo_order(todo_id)[0]
+
+
+def ledger_streams(lines):
+    """The `### Stream S<s> — <slug>` blocks of the ledger, each with its TODO ids in stack order.
+
+    A `#### TODO-` heading above the first stream heading lands in a stream with id None."""
+    streams = [{"id": None, "slug": "", "scenario": False, "e2e": False, "todos": []}]
+    fenced = False
+    for line in lines:
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+            continue
+        if fenced:
+            continue
+        if m := LEDGER_STREAM.match(line):
+            streams.append({"id": int(m.group(1)), "slug": m.group(2),
+                            "scenario": False, "e2e": False, "todos": []})
+        elif m := LEDGER_TODO.match(line):
+            streams[-1]["todos"].append(m.group(1))
+        elif line.startswith("**Scenario:**"):
+            streams[-1]["scenario"] = True
+        elif line.startswith("**E2E:**"):
+            streams[-1]["e2e"] = True
+    return [s for s in streams if s["id"] is not None or s["todos"]]
 
 
 def ledger_rows(notes):
@@ -107,11 +131,7 @@ def ledger_rows(notes):
     lines = read(os.path.join(notes, "spec.md"))
     if lines is None:
         return None
-    found = {m.group(1) for m in
-             (re.match(rf"^#{{3,4}} +TODO-({TODO_ID})\b", l) for l in lines) if m}
-    if not found:
-        found = {m.group(1) for m in
-                 (re.match(rf"^\s*\|\s*\**TODO-({TODO_ID})\b", l) for l in lines) if m}
+    found = {n for s in ledger_streams(lines) for n in s["todos"]}
     return found or None
 
 
@@ -245,17 +265,27 @@ def has_reason(text):
 # ---------------------------------------------------------------- corpus
 
 def todo_pairs(notes):
-    todos = os.path.join(notes, "todos")
-    root = todos if os.path.isdir(todos) else notes
+    """Every TODO file under the notes dir, wherever it sits; B17 judges the place."""
     pairs = {}
-    for name in sorted(os.listdir(root)):
-        m = re.fullmatch(rf"TODO-({TODO_ID})(?:\.(agent|test))?\.md", name)
-        if not m:
-            continue
-        n = m.group(1)
-        slot = m.group(2) or "human"
-        pairs.setdefault(n, {})[slot] = os.path.join(root, name)
+    for root, dirs, names in os.walk(notes):
+        dirs[:] = sorted(d for d in dirs if d != "archived" and not d.startswith("."))
+        for name in sorted(names):
+            m = TODO_FILE.fullmatch(name)
+            if not m:
+                continue
+            slot = m.group(2) or "human"
+            pairs.setdefault(m.group(1), {})[slot] = os.path.join(root, name)
     return pairs
+
+
+def stream_dirs(notes):
+    """{stream number: folder path} for every `stream-<s>-<slug>` folder of the notes dir."""
+    found = {}
+    for name in sorted(os.listdir(notes)):
+        m = STREAM_DIR.fullmatch(name)
+        if m and os.path.isdir(os.path.join(notes, name)):
+            found.setdefault(int(m.group(1)), []).append(os.path.join(notes, name))
+    return found
 
 
 # ---------------------------------------------------------------- checks
@@ -328,7 +358,7 @@ def check_spec(notes, pairs, f):
     if "size" in fm:
         letter = fm["size"].split("#")[0].strip()
         if letter not in SIZES:
-            f.fail(row, label, f"size `{letter}` is not S, M or L", "band the PR")
+            f.fail(row, "spec.md", f"size `{letter}` is not S, M or L", "band the PR")
     if "approve" in fm:
         value = fm["approve"].split("—")[0].split("#")[0].strip()
         if value == "inherit":
@@ -348,27 +378,86 @@ def check_spec(notes, pairs, f):
             f.fail(row, "spec.md", f"where `{value}` outside {sorted(WORKSPACES - {'inherit'})}",
                    "pick one")
 
-    plan = f.check("B2", "the wave plan covers every ledger row exactly once")
+    plan = f.check("B2", "the stream table has one row per ledger stream, its TODOs in stack order, its Waits for the cross-stream depends_on")
     body = section(lines, "Plan")
     if not body:
-        f.fail(plan, "spec.md § Plan", "no ## Plan section", "add the wave table")
+        f.fail(plan, "spec.md § Plan", "no ## Plan section", "add the stream table")
         return
-    placed = {}
-    header = next((cells for cells in [table_header(body)] if cells), [])
-    col = next((i for i, h in enumerate(header) if "todo" in h.lower()), 1)
+    rows = {}
     for cells in table_rows(body):
-        if len(cells) <= col:
+        m = PLAN_STREAM.match(cells[0]) if len(cells) >= 3 else None
+        if m:
+            rows[int(m.group(1))] = (TODO_REF.findall(cells[1]), set(TODO_REF.findall(cells[2])))
+    for stream in ledger_streams(lines):
+        s = stream["id"]
+        if s is None:
             continue
-        wave = cells[0]
-        for n in set(TODO_REF.findall(cells[col])):
-            placed.setdefault(n, []).append(wave)
+        if s not in rows:
+            f.fail(plan, f"Stream S{s}", "no row in the stream table", f"add `| S{s} {stream['slug']} | ... |`")
+            continue
+        listed, waits = rows.pop(s)
+        if listed != stream["todos"]:
+            f.fail(plan, f"Stream S{s}", f"lists {', '.join(listed) or 'no TODO'}, the ledger has {', '.join(stream['todos'])}",
+                   "copy the ledger order")
+        expected = {ref for n in stream["todos"] if n in pairs
+                    for ref in depends_on(pairs[n]) if stream_of(ref) != s}
+        if waits != expected:
+            f.fail(plan, f"Stream S{s}", f"Waits for {', '.join(sorted(waits, key=todo_order)) or '—'}, the depends_on say "
+                   f"{', '.join(sorted(expected, key=todo_order)) or '—'}", "copy the cross-stream depends_on")
+    for s in sorted(rows):
+        f.fail(plan, f"Stream S{s}", "row in the stream table with no ledger stream", "drop the row, or add the stream")
+
+
+def depends_on(pair):
+    """The TODO ids in the `depends_on` frontmatter of a pair's human half."""
+    lines = read(pair["human"]) if "human" in pair else None
+    fm, _ = frontmatter(lines or [])
+    return TODO_REF.findall(fm.get("depends_on", ""))
+
+
+def check_streams(notes, pairs, f):
+    row = f.check("B15", "ledger streams — each TODO under its own `### Stream S<s>` heading, positions 1..n in stack order, Scenario and E2E lines")
+    lines = read(os.path.join(notes, "spec.md")) or []
+    seen = set()
+    for stream in ledger_streams(lines):
+        s = stream["id"]
+        if s is None:
+            f.fail(row, "spec.md § TODO List", f"{', '.join(stream['todos'])} above the first `### Stream` heading",
+                   "put each TODO under its stream heading")
+            continue
+        where = f"Stream S{s}"
+        if s in seen:
+            f.fail(row, where, "two ledger headings for one stream", "merge them")
+        seen.add(s)
+        if not stream["scenario"]:
+            f.fail(row, where, "no `**Scenario:**` line", "name the user scenario the stream covers")
+        if not stream["e2e"]:
+            f.fail(row, where, "no `**E2E:**` line", "name the E2E test that proves the scenario")
+        wrong = [n for n in stream["todos"] if stream_of(n) != s]
+        if wrong:
+            f.fail(row, where, f"{', '.join(wrong)} sit under the heading of another stream", "move them, or renumber")
+        positions = [todo_order(n)[1] for n in stream["todos"] if stream_of(n) == s]
+        if positions != list(range(1, len(positions) + 1)):
+            f.fail(row, where, f"positions {positions} are not 1..{len(positions)} in order",
+                   "number the TODOs of a stream from 1 in stack order")
+
+    row = f.check("B17", "stream folders — each has todos/AGENTS.md, each TODO file sits in `stream-<s>-<slug>/todos/`")
+    folders = stream_dirs(notes)
+    for s, paths in sorted(folders.items()):
+        if len(paths) > 1:
+            f.fail(row, f"S{s}", f"{len(paths)} folders for one stream: {', '.join(os.path.basename(p) for p in paths)}", "keep one")
+        for path in paths:
+            if not os.path.isfile(os.path.join(path, "todos", "AGENTS.md")):
+                f.fail(row, os.path.relpath(path, notes), "no todos/AGENTS.md", "write the stream's todos/AGENTS.md")
     for n in sorted(pairs, key=todo_order):
-        waves = placed.get(n, [])
-        if not waves:
-            f.fail(plan, f"TODO-{n}", "in no wave", "add it to the wave table")
-        elif len(set(waves)) > 1:
-            f.fail(plan, f"TODO-{n}", f"in {len(set(waves))} waves: {', '.join(sorted(set(waves)))}",
-                   "one wave per row")
+        for path in pairs[n].values():
+            todos_dir = os.path.dirname(path)
+            m = STREAM_DIR.fullmatch(os.path.basename(os.path.dirname(todos_dir)))
+            placed = (os.path.basename(todos_dir) == "todos" and m and int(m.group(1)) == stream_of(n)
+                      and os.path.dirname(os.path.dirname(todos_dir)) == os.path.normpath(notes))
+            if not placed:
+                f.fail(row, os.path.relpath(path, notes), f"not in stream-{stream_of(n)}-<slug>/todos/",
+                       "move the file into its stream folder")
 
 
 def check_glossary(notes, f):
@@ -385,7 +474,7 @@ def check_glossary(notes, f):
 def check_pairs_exist(notes, pairs, f):
     row = f.check("B1", "every ledger row is a pair on disk, and every pair a ledger row")
     if not pairs:
-        f.fail(row, notes, "no TODO-N.md found", "write the ledger rows")
+        f.fail(row, notes, "no TODO-S<s>-<n>.md found", "write the ledger rows")
         return
     for n in sorted(pairs, key=todo_order):
         if "human" not in pairs[n]:
@@ -436,6 +525,9 @@ def check_human(n, path, lines, pairs, f, checks):
             f.fail(row, label, f"depends_on names TODO-{ref}, which is not in the ledger", "fix the edge")
         if ref == n:
             f.fail(row, label, "depends_on names itself", "remove the edge")
+        elif stream_of(ref) == stream_of(n):
+            f.fail(checks["B16"], label, f"depends_on names TODO-{ref} of the same stream",
+                   "remove the edge: the stack order already puts an earlier TODO of a stream first")
 
     row = checks["B4"]
     found = [t for _, t in headings(body)]
@@ -446,7 +538,16 @@ def check_human(n, path, lines, pairs, f, checks):
     if order != [t for t in HUMAN_ORDER if t in order]:
         f.fail(row, label, f"sections out of order: {' → '.join(order)}",
                " → ".join(HUMAN_ORDER))
-    for name in HUMAN_ORDER + ["New terms"]:
+    for ref in TODO_REF.findall("\n".join(section(body, "Prerequisites"))):
+        if ref not in pairs:
+            f.fail(row, label, f"Prerequisites names TODO-{ref}, which is not in the ledger", "fix the From cell")
+        elif stream_of(ref) != stream_of(n) and ref not in TODO_REF.findall(fm.get("depends_on", "")):
+            f.fail(row, label, f"Prerequisites names TODO-{ref} of another stream, absent from depends_on",
+                   "add the edge to depends_on")
+        elif stream_of(ref) == stream_of(n) and todo_order(ref) >= todo_order(n):
+            f.fail(row, label, f"Prerequisites names TODO-{ref}, which is not earlier in the stack",
+                   "move the symbol to an earlier TODO, or reorder the stack")
+    for name in HUMAN_ORDER + ["New terms", "Prerequisites"]:
         if name in found:
             first = next((l.strip() for l in section(body, name) if l.strip()), "")
             if not first.startswith(READER_CHECK):
@@ -891,6 +992,7 @@ def run(notes, as_json=False, quiet=False):
         print(f"spec-lint: no notes dir at '{notes}'", file=sys.stderr)
         return 2
 
+    notes = os.path.normpath(notes)
     f = Findings()
     pairs = todo_pairs(notes)
 
@@ -899,6 +1001,7 @@ def run(notes, as_json=False, quiet=False):
     check_open_questions(notes, f)
     check_spec(notes, pairs, f)
     check_pairs_exist(notes, pairs, f)
+    check_streams(notes, pairs, f)
     check_glossary(notes, f)
 
     checks = {
@@ -910,12 +1013,13 @@ def run(notes, as_json=False, quiet=False):
         "B13": f.check("B13", "test file — no frontmatter, link back, holds ## Autotest"),
         "E1": f.check("E1", "Autotest — Unit and E2E, command + cases or a real reason"),
         "B7": f.check("B7", "agent half sections — present, ordered, no frontmatter, link back, no increments, no diff"),
-        "B8": f.check("B8", "no `## Constraints` in the agent half — the rules command lives in todos/AGENTS.md"),
+        "B8": f.check("B8", "no `## Constraints` in the agent half — the rules command lives in the stream's todos/AGENTS.md"),
         "B9": f.check("B9", "increments in `## Increments` — ≤10 per commit (numbering and commit sections: A1), a summary of ≤3 sentences and five keys each, ≤7 Surprises, no Files, valid Landed + Change, no signature in the summary"),
         "B10": f.check("B10", "Files are concrete paths, each mapped to an existing increment"),
         "E2": f.check("E2", "Manual test filled, or skipped with a concrete reason"),
         "B11": f.check("B11", "increment progress — `<done>/<total>`, total matches `## Increments`, done matches the Landed markers and fits status"),
         "B14": f.check("B14", "size — S/M/L, matching the file and increment counts"),
+        "B16": f.check("B16", "depends_on lists only cross-stream edges"),
     }
     for n in sorted(pairs, key=todo_order):
         human, agent = pairs[n].get("human"), pairs[n].get("agent")

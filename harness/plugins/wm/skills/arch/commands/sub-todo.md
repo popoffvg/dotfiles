@@ -1,6 +1,6 @@
 # code — todo (TODO bodies)
 
-Authors the `todos/TODO-N.md` + `todos/TODO-N.agent.md` **pair**, plus the `todos/TODO-N.test.md`
+Authors the `todos/TODO-N.md` + `todos/TODO-N.agent.md` **pair** in the folder of its stream, plus the `todos/TODO-N.test.md`
 test file, from a reviewed `spec.md` + `adr/`. Owns the TODO element list, the **verification chain**, and the **outcome** rules.
 
 **Two stages, with a human gate between them** (§ Execution): no agent half exists before the human
@@ -56,7 +56,7 @@ this deliberately. Before authoring: `spec.md` frontmatter `status: review`, **n
 `~/.claude/scripts/wm-constraints.py <notes-dir>/adr --check` both exit 0),
 ledger settled, and the human has asked for TODOs. Otherwise stop and run `/code new` first.
 
-## Execution — two stages, one fork per ledger row, wave by wave
+## Execution — two stages, one fork per stream
 
 | Stage | Writes | Ends with |
 |---|---|---|
@@ -70,8 +70,10 @@ under § Iteration. A row with `TODO-N.test.md` or `TODO-N.agent.md` but no `TOD
 broken: delete its files, then start it at stage 1.
 
 `todo` authors every row in the ledger, and the ledger already says which rows are independent:
-`new` compiled the `## Plan` wave table, and a wave is by definition a set of rows with no edge
-between them. Author a wave **in parallel — one fork per row**.
+`new` grouped the rows into **streams** and compiled the `## Plan` stream table. The rows of one
+stream build on each other in stack order; the streams run in parallel. Author the streams **in
+parallel — one fork per stream**, and inside a fork write the rows of that stream in stack order.
+A row's files go in `<notes-dir>/stream-<s>-<slug>/todos/`.
 
 **Use a fork, not a fresh agent.** A fork inherits the corpus the caller read in Step 1 and the grill
 that settled the decisions; a `general-purpose` agent re-reads the corpus per row and never sees the
@@ -85,75 +87,78 @@ paths behind each approved increment, and the increments are fixed before the pa
 
 ### Step 1 — read the corpus once (caller)
 
-`spec.md` (ledger + wave table), the ADRs in `adr/`, `GLOSSARY.md`.
+`spec.md` (ledger + stream table), the ADRs in `adr/`, `GLOSSARY.md`.
 
 Enter `adr/` through the index, never by reading the directory: run
 `~/.claude/scripts/wm-adr-index.py <notes-dir>/adr`, read every title, and open in full the ADRs
-that bear on the rows in this run's waves (`arch:ref-adr-format.md` § Find the ADRs for a task).
+that bear on the rows in this run's streams (`arch:ref-adr-format.md` § Find the ADRs for a task).
 
 **Done when** you can name, for each row in the run, the ADRs that bear on it.
 
-### Step 2 — stage 1: fan out the wave (caller)
+### Step 2 — stage 1: fan out the streams (caller)
 
-One fork per row in the current wave, **all `Agent` calls in one assistant message** — calls in
-separate messages run serially, not in parallel. Each prompt names the row and
-nothing more; the context is already there.
+One fork per stream that waits for no other stream's row, **all `Agent` calls in one assistant
+message** — calls in separate messages run serially, not in parallel. Each prompt names the stream
+and nothing more; the context is already there.
 
 ```
 Agent(subagent_type="fork", prompt=
-  "[TODO-N stage 1] Author the design for ledger row N: <the row's outcome, verbatim>.
+  "[Stream S<s> stage 1] Author the design for every ledger row of stream S<s> — <slug>, in stack
+   order: TODO-S<s>-1 … TODO-S<s>-<last>.
    Load the `change-review` skill. Follow ${CLAUDE_PLUGIN_ROOT}/skills/arch/commands/sub-todo.md, the `>` rule blocks in
    examples/todo.md and examples/todo-test.md, and references/ref-todo-sections.md in full — you
    are past the spec gate, before the TODO gate.
-   Write exactly two files: <notes-dir>/todos/TODO-N.md (with `increment: 0/<total>`) and
-   TODO-N.test.md.
-   Write nothing else — not TODO-N.agent.md, not spec.md, not GLOSSARY.md, not another row's files.
-   Return, and only this: your `## New terms` rows (or `none`), the `## Components` symbols, and any contradiction in the row you could not resolve.
+   Write exactly two files per row in <notes-dir>/stream-<s>-<slug>/todos/: TODO-S<s>-<n>.md (with
+   `increment: 0/<total>`) and TODO-S<s>-<n>.test.md. Write row n against the surfaces row n-1 lands.
+   Write nothing else — no agent half, not spec.md, not GLOSSARY.md, not another stream's files.
+   Return, and only this, per row: your `## New terms` rows (or `none`), the `## Components` symbols, and any contradiction in the row you could not resolve.
    Do not summarize the files — the caller reads them.")
 ```
 
-**Done when** every fork of the wave returned, and each of its rows has `TODO-N.md` and
-`TODO-N.test.md` on disk.
+**Done when** every fork returned, and each row of its stream has `TODO-N.md` and `TODO-N.test.md`
+on disk.
 
 ### Step 3 — merge what a fork may not write (caller)
 
-A fork owns its pair and nothing shared. Each artifact below is one file that every row in the wave
-would otherwise write at once:
+A fork owns the pairs of its stream and nothing shared. Each artifact below is one file that every
+stream would otherwise write at once:
 
 | Shared artifact | Who writes | Why not the fork |
 |---|---|---|
 | `GLOSSARY.md` | caller, from the returned `## New terms` rows, `Status: new`, before the gate | Parallel writes to one file lose entries — and only the caller can see two forks minting two names for one concept. |
-| `spec.md` — ledger, wave table | caller only | A row a fork finds wrong is a spec problem, not a pair problem: the caller fixes the ledger row, or stops and runs `revise`. |
+| `spec.md` — ledger, stream table | caller only | A row a fork finds wrong is a spec problem, not a pair problem: the caller fixes the ledger row, or stops and runs `revise`. |
 | `adr/NNNN-*.md` | the fork, inside its assigned block | The number is the collision: two forks both take the next free `NNNN` and write the same file. The block is handed out in the prompt. |
-| the notes `jj commit` | caller, once per wave | `code:ref-jj-notes.md` § Recording. |
+| the notes `jj commit` | caller, once per fan-out | `code:ref-jj-notes.md` § Recording. |
 
-Then run the three checks that are cross-row by construction, and so belong to nobody inside a fork:
+Then run the three checks that are cross-stream by construction, and so belong to nobody inside a fork:
 
-- **Two rows in one wave share a `## Components` symbol** → the wave was wrong. Fix the wave table in
-  `spec.md`, or merge the rows; shipping the overlap puts two implementers in one file.
-- **A fork's real `depends_on` is an edge the wave table does not carry** → move the row to a later
-  wave and re-check the one it left.
+- **Two streams change one `## Components` symbol** → the later stream needs a `depends_on` to the
+  row that changes it first. Add the edge and its stream table cell, or move the change into the
+  first stream; two stacks that both change one symbol conflict at merge.
+- **A fork's real `depends_on` is a cross-stream edge the stream table does not carry** → add it to
+  the stream's **Waits for** cell. An edge to an earlier row of the same stream is never recorded.
 - **Two rows named one concept differently, or a row names a concept an entry already holds** →
   one term wins in `GLOSSARY.md`, the other becomes its Forbidden name, and the row that loses is
-  edited to match before the next wave reads it.
+  edited to match before the next fan-out reads it.
 
 **Done when** every returned `## New terms` row is an entry in `GLOSSARY.md` with `Status: new`,
 `Code: none`, its Forbidden names, a place in a cluster, and its **Links**, no two entries name one concept, and
-`${CLAUDE_PLUGIN_ROOT}/bin/glossary-lint.py <notes-dir>` reports no finding the wave added.
+`${CLAUDE_PLUGIN_ROOT}/bin/glossary-lint.py <notes-dir>` reports no finding the fan-out added.
 
-### Step 4 — stage 1: the next wave
+### Step 4 — stage 1: the waiting streams
 
-Fan out `W2` only once `W1`'s human halves are on disk and merged. A `W2` row's Components and
-increments are written against the symbols a `W1` row introduces, and those symbols are in that
+Fan out a stream that waits for another stream's row only once that row's human half is on disk and
+merged. Its rows are written against the symbols that row introduces, and those symbols are in that
 row's `## Increments` diffs.
 
 **Done when** every ledger row has `TODO-N.md` and `TODO-N.test.md`, and Step 3 ran after each
-wave.
+fan-out.
 
-A fork that dies, or returns nothing → re-spawn that row. The caller never authors a row itself.
+A fork that dies, or returns nothing → re-spawn that stream from its first row without files. The
+caller never authors a row itself.
 
-**A single row is not a fan-out.** Re-authoring one row's files (§ Iteration), or a ledger holding
-one row, is written inline. The glossary merge and Step 5 still run. The fork is for a wave.
+**A single stream of one row is not a fan-out.** Re-authoring one row's files (§ Iteration), or a
+ledger holding one row, is written inline. The glossary merge and Step 5 still run.
 
 ### Step 5 — the TODO gate (caller)
 
@@ -166,31 +171,32 @@ done.
    entries this run added. The read order is § The verification chain.
 3. Stop and ask for approval per row. Do not write an agent half in the same turn.
 4. A row the human corrects → the caller edits its human half and `GLOSSARY.md` in place
-   (`Status` stays `new`), then asks again for that row and for every later-wave row that names a
-   symbol the correction changed. A correction that changes the ledger → stop and run `revise`.
+   (`Status` stays `new`), then asks again for that row and for every later row, in its stream or in a waiting
+   stream, that names a symbol the correction changed. A correction that changes the ledger → stop and run `revise`.
 
 **Done when** the human approved every row by name, or said "all approved". A row without approval
 stays at stage 1.
 
 ### Step 6 — stage 2: the agent halves (caller)
 
-Fan out the approved rows wave by wave, the same way as Step 2 and Step 4. A wave starts only when
-every row in it and in the earlier waves is approved. A `W2` agent half names
-the files and pre-reads a `W1` row creates, so `W1`'s agent halves are on disk first.
+Fan out the approved streams the same way as Step 2 and Step 4: one fork per stream, the rows in
+stack order. A stream starts only when every row in it is approved. A waiting stream starts after
+the agent half of the row it waits for is on disk, because it names the files and pre-reads that
+row creates.
 
 ```
 Agent(subagent_type="fork", prompt=
-  "[TODO-N stage 2] Author the agent half for ledger row N. TODO-N.md and TODO-N.test.md are
-   approved — do not edit them.
+  "[Stream S<s> stage 2] Author the agent half for every row of stream S<s> — <slug>, in stack
+   order. Each TODO-S<s>-<n>.md and TODO-S<s>-<n>.test.md is approved — do not edit them.
    Follow ${CLAUDE_PLUGIN_ROOT}/skills/arch/commands/sub-todo.md, the `>` rule blocks in
    examples/todo-agent.md, and references/ref-todo-sections.md in full.
-   Write <notes-dir>/todos/TODO-N.agent.md and nothing else.
-   Return, and only this: your `## Files` paths and any place
+   Write <notes-dir>/stream-<s>-<slug>/todos/TODO-S<s>-<n>.agent.md per row and nothing else.
+   Return, and only this, per row: your `## Files` paths and any place
    where the approved design cannot be built as written.")
 ```
 
-Then run the cross-row check of Step 3 again over `## Files`: two rows in one wave that share a path
-→ fix the wave table. A fork that reports the approved design cannot be built → do not edit the human
+Then run the cross-stream check of Step 3 again over `## Files`: two streams that change one path
+with no `depends_on` between them → add the edge, or move the change. A fork that reports the approved design cannot be built → do not edit the human
 half yourself. Show the human the problem and go back to Step 5 for that row.
 
 **Done when** every approved row has all three files, every increment has at least one `## Files`
@@ -241,7 +247,7 @@ this row is not about, and name the row that widens it. Every half still reaches
 point, so every half still has a real `E2E`.
 
 Remove a layer instead and both halves stop being capabilities: neither has an entry point, both
-write `E2E: none`, and every design gap moves to the last wave — which is the one place a gap is
+write `E2E: none`, and every design gap moves to the last row of the stream — which is the one place a gap is
 most expensive to find. **The test of a split: if it turns either half's `E2E` into `none`, it is the
 wrong split.** Narrow is not the same as shallow; a thin slice through every layer is the first row,
 and later rows widen it.
@@ -266,7 +272,7 @@ rather than a row of its own — is `ref-write.md` § Merges that fall out of th
 3. **Every section is a checklist to tick off.** Prose → bullets, a table, or a code block.
 4. **One TODO = one deliverable = one or more commits.** One outcome a user can observe; group the edits that deliver it, nothing else. Each commit has a clear border: it builds, its tests pass, and its message states one cause. An `L` row — over 8 files or over 6 increments — is asked about before it is written.
 5. **The surface ships as a diff; the logic ships as a sketch.** Each independently decided change to a type, field, signature, or setting is a unified diff in the increment that lands it. Forced consequences stay in increment summaries and the agent half's `## Files`, without another diff. Every body — the code behind those signatures — is pseudocode under `show-me` (`references/show-code.md`), with domain words under `change-review`. Neither substitutes for the other, and a body pasted as a diff is the one shape both rules reject ([ref-todo-sections.md: A diff carries the surface, not a body](../references/ref-todo-sections.md#a-diff-carries-the-surface-not-a-body)).
-6. **No outward links in the human and agent halves** — reference other TODOs only via `Depends on`. The separate `TODO-N.test.md` may name another TODO for coverage. A coverage reference does not declare a dependency; actual prerequisites still go in `depends_on`.
+6. **No outward links in the human and agent halves** — reference other TODOs only via `depends_on` and the **From** column of `## Prerequisites`. The separate `TODO-N.test.md` may name another TODO for coverage. A coverage reference does not declare a dependency; actual prerequisites still go in `depends_on`.
 7. **Pre-reads are mandatory** — every file to understand before editing.
 8. **New terms are defined, not assumed** — a domain term missing from `GLOSSARY.md` gets a `## New terms` row (`change-review` § New terms, `examples/todo.md` § New terms).
 9. **Components come before changes** — name the `package.Class` set and mark the one holding the main part, then split the work into ordered increments over those components (`change-review` § Components, § Increments).
@@ -274,12 +280,14 @@ rather than a row of its own — is `ref-write.md` § Merges that fall out of th
 
 ## File location
 
-`<notes-dir>/todos/AGENTS.md` — the pair guide the folder already carries — is written by `new` Step 0
-and is never rewritten here. Missing → copy [`examples/todos-agents.md`](../examples/todos-agents.md)
-verbatim without its `>` block, as the caller, before the fan-out.
+`<notes-dir>/stream-<s>-<slug>/todos/AGENTS.md` — the pair guide each stream folder already
+carries — is written by `new` and is never rewritten here. Missing → copy
+[`examples/todos-agents.md`](../examples/todos-agents.md) verbatim without its `>` block, as the
+caller, before the fan-out.
 
-`<notes-dir>/todos/TODO-N.md` and `<notes-dir>/todos/TODO-N.agent.md`, `N` 1-indexed and contiguous,
-one pair per ledger entry. Resolve `<notes-dir>` from the active
+`<notes-dir>/stream-<s>-<slug>/todos/TODO-S<s>-<n>.md`, `.agent.md`, and `.test.md`: `s` the
+stream, `n` the position in its stack, both 1-indexed and contiguous, one pair per ledger entry
+(`ref-write.md` § Streams). Resolve `<notes-dir>` from the active
 phase — never hardcode `.notes/`.
 
 ## Required elements — in order
@@ -307,6 +315,7 @@ what goes inside them.
 | 1 | `TODO-N: <title>` | H1 | always — what the TODO brings (the gain once it lands, not the work), ≤ 60 chars |
 | 2 | `Outcome` | H2 | always |
 | 3 | `New terms` | H2 | only if the TODO adds terms missing from GLOSSARY.md |
+| 3a | `Prerequisites` | H2 | only if the TODO uses a type, method, function, field, or interface implementation that another TODO creates — one row each: Symbol, Kind, From, Used by |
 | 4 | `Components` | H2 | always |
 | 5 | `Flow changes` | H2 | always — one H3 per running path the TODO changes, its steps as one ` ```python ` pseudocode block in run order, each changed line ending in its marker comment (`# +`, `# ~ was:`, …); or `none — <reason>` |
 | 6 | `Increments` | H2 | always — one `### <c>.<i>.` H3 per increment in apply order, each self-contained and in one component: a summary paragraph, Landed, Change, Extends, Surprises, and the **Surface** diff it lands; no file path. Each commit group ends with a `---` line and a `### Commit <c>` H3: Title, Body, Proves |
@@ -450,6 +459,7 @@ own file against a rule already counted.
 ### `TODO-N.md` — the human half
 
 - [ ] All `always` elements present and ordered; `New terms` present iff the TODO adds terms
+- [ ] **`Prerequisites`** present iff the TODO uses a symbol another TODO creates; each **From** of another stream is in `depends_on`, each **From** of this stream sits earlier in the stack, and the **Symbol** matches the creating TODO's Surface diff
 - [ ] **Each H2 of `TODO-N.md` and each Autotest level opens with its `> **Check:**` line**, copied from the example, plus at most one sentence naming this TODO's riskiest point in that section
 - [ ] **`size`** is the band both counts land in — the `## Files` paths and the increments — with the two numbers as the trailing comment, and an `L` the human agreed to before the pair was written
 - [ ] **`approve` is `inherit`** unless this TODO needs a depth of its own — and any other value carries, as a trailing comment, the reason it overrides the spec
@@ -503,4 +513,4 @@ own file against a rule already counted.
 
 ### The ledger
 
-- [ ] Matching ledger row exists in `spec.md`, and the TODO sits in exactly one `## Plan` wave whose members' **Files** sets are disjoint from this one's
+- [ ] Matching ledger row exists in `spec.md` under its stream, the file sits in that stream's folder, and every `depends_on` entry is a TODO of another stream that the stream table lists under **Waits for**

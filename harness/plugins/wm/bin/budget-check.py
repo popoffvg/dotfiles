@@ -11,9 +11,9 @@ test file (`arch:sub-todo.md` § One ledger row, three files). The rules both ha
 printed by `wm-constraints.py` - there is no rules file to check. Each file is checked against its own budgets, and each is checked for
 sections that belong to another - a misplaced section means the split was never made.
 
-Checked, by file kind:
+Checked, by file kind. Every TODO file sits in `stream-<s>-<slug>/todos/`:
 
-  todos/TODO-N.md         human half - carries every diff, one per increment, in
+  TODO-S<s>-<n>.md        human half - carries every diff, one per increment, in
                           ## Increments
                           ## Autotest is not here - it is the test file's
                           body <= 200 lines            (arch:sub-todo.md - Budget)
@@ -32,15 +32,15 @@ Checked, by file kind:
                           no agent-half section present (Constraints, Changes, Files,
                           Pre-reads, Manual test, Gotchas)
 
-  todos/TODO-N.agent.md   agent half - NO line budget, by design
+  TODO-S<s>-<n>.agent.md  agent half - NO line budget, by design
                           NO ```diff block anywhere - every diff is in an increment
                           of the human half's ## Increments
                           no frontmatter (status lives in the human half alone)
                           no human-half section present (Outcome, New terms,
                           Components, Increments, Autotest, Commit)
-                          no ## Constraints - todos/AGENTS.md names wm-constraints.py
+                          no ## Constraints - the stream's todos/AGENTS.md names wm-constraints.py
 
-  todos/TODO-N.test.md    test file - ## Autotest alone, NO line budget, by design
+  TODO-S<s>-<n>.test.md   test file - ## Autotest alone, NO line budget, by design
                           no frontmatter
                           no section that belongs to either half
 
@@ -62,6 +62,8 @@ import os
 import re
 import sys
 
+from stream_layout import STREAM_DIR
+
 TODO_HUMAN_LINES = 200
 SPEC_LINES = 200
 MAX_INCREMENTS = 10
@@ -71,13 +73,14 @@ MAX_DIFF_LINES = 150
 # Rosters, not prose: one row per term, one tree node per symbol. A TODO that legitimately touches
 # many symbols is not two deliverables, so neither section is counted against the body budget.
 # `## Increments` is bounded by its commit and increment counts instead (`arch:sub-todo.md` - Budget).
-UNCOUNTED_SECTIONS = ("New terms", "Components", "Increments")
+UNCOUNTED_SECTIONS = ("New terms", "Prerequisites", "Components", "Increments")
 
 # Which half owns each H2. A heading found in the other half is the whole finding: the
 # author wrote one file where the contract asks for two.
 HUMAN_SECTIONS = {
     "Outcome",
     "New terms",
+    "Prerequisites",
     "Components",
     "Increments",
     "Surface",
@@ -291,10 +294,10 @@ def check_todo_human(lines, violations, path):
         )
 
     violations.extend(
-        misplaced(found, AGENT_SECTIONS, "human half", "agent half (`TODO-N.agent.md`)")
+        misplaced(found, AGENT_SECTIONS, "human half", "agent half (`TODO-S<s>-<n>.agent.md`)")
     )
     violations.extend(
-        misplaced(found, TEST_SECTIONS, "human half", "test file (`TODO-N.test.md`)")
+        misplaced(found, TEST_SECTIONS, "human half", "test file (`TODO-S<s>-<n>.test.md`)")
     )
     if "Commit" in found:
         violations.append(
@@ -375,21 +378,21 @@ def check_todo_agent(lines, violations, path):
     if has_frontmatter(lines):
         violations.append(
             "the agent half carries a `---` frontmatter block. The pair has one `status`, "
-            "in `TODO-N.md` - a status written twice is a status that disagrees with itself "
+            "in `TODO-S<s>-<n>.md` - a status written twice is a status that disagrees with itself "
             "(`arch:ref-write.md` § Status). Delete the block."
         )
 
     body = strip_frontmatter(lines)
     found = sections(body)
     violations.extend(
-        misplaced(found, HUMAN_SECTIONS, "agent half", "human half (`TODO-N.md`)")
+        misplaced(found, HUMAN_SECTIONS, "agent half", "human half (`TODO-S<s>-<n>.md`)")
     )
     violations.extend(
-        misplaced(found, TEST_SECTIONS, "agent half", "test file (`TODO-N.test.md`)")
+        misplaced(found, TEST_SECTIONS, "agent half", "test file (`TODO-S<s>-<n>.test.md`)")
     )
     if "Constraints" in found:
         violations.append(
-            "the agent half carries `## Constraints`. Delete it: `todos/AGENTS.md` names "
+            "the agent half carries `## Constraints`. Delete it: the stream's `todos/AGENTS.md` names "
             "`~/.claude/scripts/wm-constraints.py` once, so no TODO file repeats the command."
         )
 
@@ -397,13 +400,13 @@ def check_todo_agent(lines, violations, path):
     if diffs:
         violations.append(
             f"the agent half carries {diffs} ```diff block(s). It must carry none: every diff "
-            "lives in `TODO-N.md` `## Increments`, under the increment that lands it, where "
+            "lives in `TODO-S<s>-<n>.md` `## Increments`, under the increment that lands it, where "
             "the human approves it (`arch:sub-todo.md` - Increments)."
         )
 
     if "Changes" in found:
         violations.append(
-            "the agent half carries `## Changes`. The increments live in `TODO-N.md` "
+            "the agent half carries `## Changes`. The increments live in `TODO-S<s>-<n>.md` "
             "`## Increments`, each with its own diff; the agent half maps them to paths in "
             "`## Files` (`arch:sub-todo.md` - Increments)."
         )
@@ -413,12 +416,12 @@ def check_todo_test(lines, violations, path):
     # No line budget by design: one case per promise the Outcome makes, however many.
     if has_frontmatter(lines):
         violations.append(
-            "the test file carries a `---` frontmatter block. `status` lives in `TODO-N.md` "
+            "the test file carries a `---` frontmatter block. `status` lives in `TODO-S<s>-<n>.md` "
             "alone (`arch:ref-write.md` § Status). Delete the block."
         )
     found = sections(strip_frontmatter(lines))
-    violations.extend(misplaced(found, HUMAN_SECTIONS, "test file", "human half (`TODO-N.md`)"))
-    violations.extend(misplaced(found, AGENT_SECTIONS, "test file", "agent half (`TODO-N.agent.md`)"))
+    violations.extend(misplaced(found, HUMAN_SECTIONS, "test file", "human half (`TODO-S<s>-<n>.md`)"))
+    violations.extend(misplaced(found, AGENT_SECTIONS, "test file", "agent half (`TODO-S<s>-<n>.agent.md`)"))
 
 
 def check_spec(lines, violations, path):
@@ -435,7 +438,7 @@ def kind_of(path):
     """Only a wm notes artifact is checked - any other spec.md in the repo is not ours."""
     base = os.path.basename(path)
     d = os.path.dirname(os.path.abspath(path))
-    if os.path.basename(d) == "todos" and base.startswith("TODO-"):
+    if os.path.basename(d) == "todos" and STREAM_DIR.fullmatch(os.path.basename(os.path.dirname(d))) and base.startswith("TODO-"):
         if base.endswith(".agent.md"):
             return "todo-agent"
         if base.endswith(".test.md"):
@@ -444,7 +447,8 @@ def kind_of(path):
             return "todo"
         return None
     if base == "spec.md" and (
-        os.path.isdir(os.path.join(d, "adr")) or os.path.isdir(os.path.join(d, "todos"))
+        os.path.isdir(os.path.join(d, "adr"))
+        or any(STREAM_DIR.fullmatch(n) for n in os.listdir(d))
     ):
         return "spec"
     return None

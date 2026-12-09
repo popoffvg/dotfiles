@@ -29,6 +29,7 @@ The new session is independent: it has no hc parent, it outlives this session, a
    - Set `folder` to the terminal folder from step 2, not to `$PWD`. Another folder puts the new session in another miZed workspace.
 
    - Without a `herdr.space` label, run `hc run --bg --no-parent --name <name> --cwd "$PWD" -- <argv> "<task>"`. miZed does not list that terminal.
+   - When this session has `MIZED=1`, run `hc label <terminal> zed.mcp_address=$HOME/.mized-mcp-address` on the new terminal. miZed refuses a terminal without this label.
    - When the operator names a live terminal, do not launch. Run `hc send <terminal> "<task>"`.
 
    Done when `hc get <terminal>` shows `"state":"live"`.

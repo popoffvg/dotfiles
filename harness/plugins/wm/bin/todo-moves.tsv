@@ -1,0 +1,17 @@
+# The TODO status machine: every allowed move of `status:` in TODO-S<s>-<n>.md. `-` is a new file.
+# Read by bin/todo-move.sh. Columns: from, to, writer.
+-	todo	arch todo
+-	blocked	arch todo
+todo	impl	impl start
+todo	blocked	impl start
+blocked	impl	impl
+impl	verify	impl
+impl	blocked	impl
+verify	done	review todo
+verify	blocked	review todo
+done	deliver	operator prompt
+impl	todo	revise
+verify	todo	revise
+blocked	todo	revise
+done	todo	revise
+deliver	todo	revise

@@ -44,7 +44,7 @@ After the comprehension pass, dispatch **one `spec-verifier` per TODO** and one 
 Per-TODO:
 ```
 Agent(subagent_type="wm:spec-verifier", prompt=
-  "[VERIFY TODO-N] Hunt contradictions / missing-parts / edge-cases in the <notes-dir>/todos/TODO-N.md
+  "[VERIFY TODO-N] Hunt contradictions / missing-parts / edge-cases in the <notes-dir>/stream-<s>-<slug>/todos/TODO-N.md
    + TODO-N.agent.md pair and TODO-N.test.md. Use those files, the rules `~/.claude/scripts/wm-constraints.py
    <notes-dir>/adr` prints, and the evidence the rubric calls for. Follow ${CLAUDE_PLUGIN_ROOT}/skills/code/commands/sub-verify.md
    § Mission and § What the script cannot judge — the countable checks already ran, so report none of them.
@@ -73,7 +73,7 @@ Agent(subagent_type="wm:hypothesis-checker", prompt=
    at: <file:line of the search hit, or the search itself for a seam with no control>
    question: Must <file> change when TODO-N lands, while no TODO's Files lists it?
    source: missed-change — TODO-N <section>: <the item it changes and how>
-   look: <notes-dir>/todos/TODO-N.md, TODO-N.agent.md, the seam the hypothesis names")
+   look: <notes-dir>/stream-<s>-<slug>/todos/TODO-N.md, TODO-N.agent.md, the seam the hypothesis names")
 ```
 
 Do not skip a hypothesis because it looks unlikely. A hypothesis with no verdict is an unchecked place, and the report names it as UNSURE.
@@ -98,7 +98,7 @@ phase: fill it in first, or every existing name is re-litigated every round.
 Run the mechanical half first — it hands the agent its list:
 
 ```
-${CLAUDE_PLUGIN_ROOT}/bin/term-variants.py <notes-dir>/todos/*.md <notes-dir>/spec.md
+${CLAUDE_PLUGIN_ROOT}/bin/term-variants.py <notes-dir>/stream-*/todos/*.md <notes-dir>/spec.md
 ```
 
 Exit 1 means one concept is spelled two ways (`idpId` beside `IdPID`). Each group is a finding: pick
@@ -133,9 +133,9 @@ Find what breaks the spec before code does. **Contradictions come first:** the c
 | Kind | Where it hides | Example claim |
 |---|---|---|
 | Signature | `## Increments` diffs | `loadSpec(dir: string): Spec` |
-| Term meaning | Outcome, a printed rule, GLOSSARY row | `"wave" = a set of TODOs with no shared Files` |
-| File ownership | `## Files`, increment **Files** | `TODO-3 rewrites src/gate.ts` |
-| Order | `Depends on`, wave table, increment `n` | `TODO-5 lands after TODO-2` |
+| Term meaning | Outcome, a printed rule, GLOSSARY row | `"stream" = one user scenario covered end to end by a chain of TODOs` |
+| File ownership | `## Files`, increment **Files** | `TODO-S1-3 rewrites src/gate.ts` |
+| Order | `Depends on`, stream table, increment `n` | `TODO-S1-5 lands after TODO-S1-2` |
 | State transition | Outcome, increment summary, **Surprises** | `status moves review → impl` |
 | Decision | the Properties of the `adr/` ADRs | `no new dependency in the plugin dir` |
 
@@ -143,7 +143,7 @@ Find what breaks the spec before code does. **Contradictions come first:** the c
 
 - same symbol, two signatures (or one call site passing the other TODO's arity)
 - same term, two meanings
-- same file owned by two TODOs in one wave
+- same file changed by two streams with no `depends_on` between them
 - an order claim whose edge reverses another, or closes a `Depends on` cycle
 - a state transition whose start state an earlier Outcome already consumed
 - a Decision that a TODO's diff violates
@@ -245,7 +245,7 @@ behavior.
 | UI / frontend | `.vue`, `.tsx`, `.svelte`, css | manual test with screenshot or browser steps |
 
 **An E2E deferral is legal only when the named TODO carries the case.** `none — observable only via
-TODO-3` binds TODO-3's `TODO-3.test.md` `## Autotest` `E2E` to a case that asserts this path. The other deferral rules, among them that a `Manual test` never counts, are in `arch:examples/todo-test.md` § Autotest.
+TODO-S1-3` binds TODO-S1-3's `TODO-S1-3.test.md` `## Autotest` `E2E` to a case that asserts this path. The other deferral rules, among them that a `Manual test` never counts, are in `arch:examples/todo-test.md` § Autotest.
 
 ## Output contract
 

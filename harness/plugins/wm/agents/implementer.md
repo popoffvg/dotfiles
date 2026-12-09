@@ -11,6 +11,8 @@ background: true
 
 # Implement Agent
 
+**Notes workspace.** When the caller gives you a notes workspace dir, that dir is your `<notes-dir>`: read and write the notes only there, and commit each step with `jj -R <notes-dir> commit -m "<phase>: <why>"`. Do not land it; the caller lands it.
+
 ## DO NOT DO
 - run more than one TODO per invocation.
 - write a comment that repeats the code, carries a banned fact, or states a fact the code contradicts — `~/.claude/AGENTS.md` § comment rules.

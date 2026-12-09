@@ -275,16 +275,6 @@
             "timeout": 10
           }
         ]
-      },
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node $HOME/.claude/hooks/design-reminder.mjs",
-            "timeout": 5
-          }
-        ]
       }
     ],
     "Stop": [
@@ -361,7 +351,6 @@
     "zed-clear-guard@local-plugins": false,
     "worktrunk@worktrunk": true,
     "frontend-design@claude-plugins-official": false,
-    "self-improvement@local-plugins": true,
     "rust-analyzer-lsp@claude-plugins-official": true,
     "codemap@codelens": true,
     "codelens@codelens": true,
@@ -375,9 +364,7 @@
     "side-chat@side-chat": true,
     "pins@pins": true,
     "compact-ask@compact-ask": true,
-    "margincue@margincue": true,
     "dollar-skills@local-plugins": true,
-    "effort-cycle@local-plugins": true,
     "modern-web-guidance@googlechrome": true,
     "pm-discover@pm-skills": true,
     "pm-develop@pm-skills": true
@@ -464,12 +451,6 @@
         "repo": "popoffvg/compact-ask"
       },
       "autoUpdate": true
-    },
-    "margincue": {
-      "source": {
-        "source": "git",
-        "url": "https://github.com/popoffvg/margincue.git"
-      }
     }
   },
   "sandbox": {
@@ -503,6 +484,7 @@
       "gh",
       "herdr",
       "hunk",
+      "mise run pl-lint",
       "open-file.sh",
       "~/.claude/scripts/open-file.sh",
       "zed"
@@ -511,7 +493,7 @@
   "effortLevel": "medium",
   "modelSettings": {
     "claude-opus-5-5": {
-      "effortLevel": "medium"
+      "effortLevel": "low"
     },
     "claude-sonnet-5": {
       "effortLevel": "high"

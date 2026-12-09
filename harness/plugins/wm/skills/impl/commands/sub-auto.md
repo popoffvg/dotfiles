@@ -20,9 +20,9 @@ directive, and it clears itself once it holds.
 
 ## Step 1 — load the ledger
 
-Read `<notes-dir>/spec.md` (frontmatter + ledger) and every `<notes-dir>/todos/TODO-N.md` — the human
+Read `<notes-dir>/spec.md` (frontmatter + ledger) and every `<notes-dir>/stream-*/todos/TODO-N.md` — the human
 halves carry the `status`, so they alone build the work list: each TODO whose `status` is not `done`, in
-wave order (`arch:ref-write.md` § waves), respecting `depends_on`. Each TODO's `TODO-N.agent.md` is read
+stream order (`arch:ref-write.md` § The stream table — the execution order): the streams one after another, the TODOs of a stream in stack order, respecting `depends_on`. Each TODO's `TODO-N.agent.md` is read
 when its turn comes, not now.
 
 Create `<notes-dir>/LESSONS.md` if it is missing. Each round appends the real findings as rules with their failure, the rejected findings with the command that refuted them, and the deferred gaps with the TODO that owns them. Group them by when they bite: before code, during code, during tests, process. Never write a status ("TODO-N is BLOCKED") into it; the ledger owns status.
@@ -76,8 +76,8 @@ skip with its reason, never left silent — an unmentioned deploy reads as a gre
 
 ## Step 4 — verify end-to-end
 
-Run the `E2E` command from the `TODO-N.test.md` `## Autotest` of the last TODO in the ledger (`none` → skip, and say
-which TODO declared it). Red → `sub-fix.md`, then re-run: **from Step 3 when the deploy ran**, from
+Run the E2E test of each stream: the `E2E` command from the `TODO-N.test.md` `## Autotest` of the TODO
+that the stream's **E2E** line in the ledger names (`none` → skip, and say which TODO declared it). Red → `sub-fix.md`, then re-run: **from Step 3 when the deploy ran**, from
 Step 4 when it was skipped. Nothing waits on a step that never ran. Green → the goal condition holds
 and the Stop hook clears itself.
 

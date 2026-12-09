@@ -36,8 +36,10 @@
     "lessons",
     "hunch",
     "handoff",
+    "switch-agent",
     "gist",
     "drunk-claude",
+    "dreaming",
     "daily",
     "project-status",
     "and-what",
@@ -45,7 +47,8 @@
     "to-user",
     "to-session",
     "skill-builder",
-    "deliver"
+    "deliver",
+    "mental-model"
   ],
   "workflows": "harness/rulesync/workflows"
 }

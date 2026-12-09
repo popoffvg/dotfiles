@@ -11,7 +11,7 @@ lands, and the one flow the work touches. Read before `spec.md`; drawn with the 
 > file tree) and mermaid is the form inside a `.md` file. A data flow between coarse components is
 > the `dataflow` skill's job.
 > **Written when the diagram shapes the TODOs.** The test is the ledger: a picture that changed a
-> layer, a wave, or where a row splits earns its place. Work with no structure to draw has no
+> layer, a stream, or where a row splits earns its place. Work with no structure to draw has no
 > `CONCEPTS.md`, and that is a legal state — never draw to fill the file.
 > **Keep only the sections whose structure this work changes**, in this order. A change that adds no
 > component drops § App architecture; one that moves no value drops § Data flow. All three sections
@@ -78,6 +78,6 @@ sequenceDiagram
 pair — or, on a replay, as a revoked session and a 401.
 
 > Entry point to exit, for the one path this spec changes. Draw **the failure branch a TODO's
-> `Done when` checks** — here the replay, because that is what TODO-1 proves; a failure no row tests
+> `Done when` checks** — here the replay, because that is what TODO-S1-1 proves; a failure no row tests
 > is noise. The one-sentence trace under it is the same sentence `spec.md` § Goal carries: state it
 > in one line or the flow was not understood.

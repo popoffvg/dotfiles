@@ -35,21 +35,6 @@ run = [
   "stow --dotfiles --target=$HOME --dir={{config_root}} --delete git",
 ]
 
-[tasks."harness:self-improve:build"]
-description = "Build the session-lesson scan TUI → ~/.local/bin/self-improve"
-dir = "{{config_root}}/harness/apps/self-improve"
-sources = ["harness/apps/self-improve/**/*.go", "harness/apps/self-improve/go.sum"]
-outputs = ["{{env.HOME}}/.local/bin/self-improve"]
-run = """
-version=$(jq -r .version {{config_root}}/harness/plugins/self-improvement/.claude-plugin/plugin.json)
-go build -ldflags "-X main.version=$version" -o $HOME/.local/bin/self-improve .
-"""
-
-[tasks."harness:self-improve:test"]
-description = "Test the session-lesson scan TUI"
-dir = "{{config_root}}/harness/apps/self-improve"
-run = "go test ./... -count=1"
-
 [tasks."harness:wm-graph:build"]
 description = "Build the wm TODO graph TUI → ~/.local/bin/wm-graph"
 dir = "{{config_root}}/harness/apps/wm-graph"
@@ -60,6 +45,18 @@ run = "go build -o $HOME/.local/bin/wm-graph ."
 [tasks."harness:wm-graph:test"]
 description = "Test the wm TODO graph TUI"
 dir = "{{config_root}}/harness/apps/wm-graph"
+run = "go test ./... -count=1"
+
+[tasks."harness:wm-board:build"]
+description = "Build the wm TODO board CLI → ~/.local/bin/wm-board"
+dir = "{{config_root}}/harness/apps/wm-board"
+sources = ["**/*.go", "go.sum"]
+outputs = ["{{env.HOME}}/.local/bin/wm-board"]
+run = "go build -o $HOME/.local/bin/wm-board ."
+
+[tasks."harness:wm-board:test"]
+description = "Test the wm TODO board CLI"
+dir = "{{config_root}}/harness/apps/wm-board"
 run = "go test ./... -count=1"
 
 [tasks."harness:line-comment:build"]

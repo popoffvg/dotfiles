@@ -25,6 +25,7 @@ ADRs that bear on the task (`arch:ref-adr-format.md`).
 
 | Need | Invocation | Returns |
 |---|---|---|
+| Move a TODO `status:` along the status machine | `bin/todo-move.sh set <TODO-file> <to>` · `next <from>` · `check <from> <to>` | the move, or exit 1 and the allowed moves. The machine is `bin/todo-moves.tsv`. With `"todo_phase": true` in `<notes>/settings.json`, `guard.sh` refuses any other move, `impl TODO-…` moves `todo → impl`, a prompt with the word `deliver` moves the named TODO, or this session's TODO, `done → deliver`, and each prompt shows the phase of this session's TODO |
 | Create the workflow entry files | `python3 bin/wm-agents.py <project> <notes>` | project, notes, and TODO `AGENTS.md` files; existing instructions remain intact |
 | The rules this code must obey | `wm-constraints.py <notes>/adr [-m REGEX] [--json]` | one `ADR-NNNN/Pn` row per Property of a live ADR; `[auto]` marks a rule no operator was asked about. Exit 1 = none |
 | An ADR that breaks the format | `wm-constraints.py <notes>/adr --check` | exit 3 and one line per problem: a `status` key, a `## Question` section, an unknown kind, no Property, more than 6 Properties, a `todo:` key; a Property with no `[keep]`/`[new]` mark, a `[keep]` after a `[new]`, over 25 words, evidence words, an empty `If broken`, or a `Recovers by` outside `retry`, `restart`, `a human`, `itself`; no gate file in `adr/gates/`, a Property with no gate row, an empty gate cell, a Theorem with no `∀`/`∃` and `→`, a Verdict other than `Pass`, a gate row with no Property |
@@ -35,7 +36,7 @@ ADRs that bear on the task (`arch:ref-adr-format.md`).
 | Need | Invocation | Returns |
 |---|---|---|
 | Which spec names the Go, Rust, JS, or TS code lacks or spells differently | `wm-spec-code-names.py <notes>` | one row per name the corpus uses, worst first: `variant`, `missing` (with the nearest code name), `scope-differs`, `pending-remove`, `pending-change`, `planned`, `landed`, `match`, `removed`. Exit 1 = a `variant`, `missing`, or `scope-differs` row |
-| Whether one TODO's names landed | `wm-spec-code-names.py <notes> --todo 2` | the same rows from the `TODO-2` pair only. Done = only `landed`, `removed`, `match` |
+| Whether one TODO's names landed | `wm-spec-code-names.py <notes> --todo S<s>-<n>` | the same rows from the `TODO-S<s>-<n>` pair only. Done = only `landed`, `removed`, `match` |
 | The rows as data, or more of the corpus | `wm-spec-code-names.py <notes> --json [--all] [--include 'research/*.md']` | the records; `--all` adds `external` (a name the code uses but does not declare) and `word` (one lowercase word). The default corpus is `spec.md`, `GLOSSARY.md`, `todos/`, `adr/` (archived ADRs excluded) |
 
 ## Ask why it is this way
@@ -43,8 +44,9 @@ ADRs that bear on the task (`arch:ref-adr-format.md`).
 | Need | Invocation | Returns |
 |---|---|---|
 | Why an artifact says what it says | the `trace` skill → `Agent(subagent_type: "wm:tracer", prompt: "<anchor> / <notes-dir> / <question>")` | ≤8 decision rows, oldest first, then `live \| superseded \| unrecorded`. `superseded` routes to `arch:sub-revise.md` |
-| What the notes said before the last revision | `bin/notes-revision-diff.sh [TODO-N] [--full] [--log] [-- <path>...]` | the changed artifact paths since the newest `revise…` commit. Exit 2 = no such commit, 3 = no notes jj repo |
+| What the notes said before the last revision | `bin/notes-revision-diff.sh [TODO-S<s>-<n>] [--full] [--log] [-- <path>...]` | the changed artifact paths since the newest `revise…` commit. Exit 2 = no such commit, 3 = no notes jj repo |
 | The whole notes history | `jj -R <notes> log` | one entry per change, description and timestamp |
+| A notes workspace for one agent, and its landing | `bin/notes-workspace.sh add <agent>-<id>` · `land <ws-dir> [-m <msg>]` · `commit` · `sync` · `list` · `prune` | the workspace dir; `land` moves the `notes` bookmark and removes the workspace. Exit 2 = a conflicted commit was not landed, 3 = no notes jj repo (`code:ref-jj-notes.md` § Workspaces) |
 | Which commits touched these code lines | `git-line-history.sh <file> <start> <end>` | the `git log -L` trail, opened as a diff |
 | What landed in each repo between two revisions | `collect-range-commits.sh <root> <update.tsv> <out-dir>` | one log file per updated repo. **Writes files** |
 
@@ -52,8 +54,10 @@ ADRs that bear on the task (`arch:ref-adr-format.md`).
 
 | Need | Invocation | Returns |
 |---|---|---|
-| Create the worktree a `where: worktree` spec or TODO asks for | `git -C <checkout> worktree add -b <TODO branch> <task folder>/todo-N <spec branch>` — one tree per TODO, in the task folder that holds `.notes` (`arch:ref-write.md` § Where the work happens) | `<checkout>/.reviewrules/` copied into the new tree when it exists; the session re-rooted in the worktree, or its absolute path when `EnterWorktree` is refused; the tree added to `"folders"` in the task folder's `*.code-workspace` |
-| Merge that branch back when the TODO is done | `impl:sub-squash.md` — `git rebase --autosquash`, then `wt merge --no-squash` | one commit per `### Commit` section on the spec's branch and the TODO's tree removed; the human runs it, never `impl` |
+| Create the worktree a `where: worktree` spec or TODO asks for | `git -C <checkout> worktree add --detach <task folder>/stream-<s> <spec branch>` — one tree per stream, created by its first TODO, in the task folder that holds `.notes` (`arch:ref-write.md` § Where the work happens) | `<checkout>/.reviewrules/` copied into the new tree when it exists; the session re-rooted in the worktree, or its absolute path when `EnterWorktree` is refused; the tree added to `"folders"` in the task folder's `*.code-workspace` |
+| Create the branch of one TODO | `gs branch create` on top of the previous TODO of the stream (`git-spice` skill) | one branch per TODO, stacked in stream order |
+| Fold the fixups of one TODO branch | `impl:sub-squash.md` — `git rebase --autosquash <previous TODO branch>`, then `gs upstack restack` | one commit per `### Commit` section, the later TODOs of the stream restacked |
+| Open the PRs of a stream | `gs stack submit` | one PR per TODO with the correct base; the human runs it, never `impl` |
 
 ## Patch an artifact
 
@@ -62,7 +66,7 @@ ADRs that bear on the task (`arch:ref-adr-format.md`).
 | Replace one whole section | `md-replace-section.py <file> "<exact heading line>" [<repl-file> \| --delete]` | `replaced lines <a>-<b>`. Fence-aware; exit 1 unless the heading matches exactly once |
 | Validate moved-file content inside a guard | `python3 bin/file_edit.py` with hook JSON on stdin | proposed file text; reads the source only after a content guard selects the destination |
 | One exact multi-line edit | `md-replace.py <file> <old-file> <new-file>` | `ok <target>`; fails loudly unless the old text appears exactly once |
-| Reshape a pre-split TODO | `wm-todo-split-agent.py <todos/TODO-N.md>... [--dry-run]` | the pair, agent half left failing `budget-check` until a human hoists each increment's surface |
+| Reshape a pre-split TODO | `wm-todo-split-agent.py <stream-<s>-<slug>/todos/TODO-S<s>-<n>.md>... [--dry-run]` | the pair, agent half left failing `budget-check` until a human hoists each increment's surface |
 
 ## Judge how a diff is built
 
@@ -90,12 +94,12 @@ ADRs that bear on the task (`arch:ref-adr-format.md`).
 
 | Need | Invocation | Returns |
 |---|---|---|
-| The impl ruleset one TODO runs under | `bin/impl-ruleset.py <notes-dir> <TODO-N> [--auto]` | the resolved `approve` and `risk`, the level that set `approve`, then `impl:rulesets/approve-<value>.md` and `impl:rulesets/risk-<color>.md`. Exit 2 = no TODO file or a bad key value |
-| Every countable verify check | `bin/spec-lint.py <notes> [--json]` | the Phase 0 findings — budgets, frontmatter, section sets, Components, increments, Autotest, waves, ADR format, open questions, and the glossary checks GL1–GL6 |
+| The impl ruleset one TODO runs under | `bin/impl-ruleset.py <notes-dir> <TODO-S<s>-<n>> [--auto]` | the resolved `approve` and `risk`, the level that set `approve`, then `impl:rulesets/approve-<value>.md` and `impl:rulesets/risk-<color>.md`. Exit 2 = no TODO file or a bad key value |
+| Every countable verify check | `bin/spec-lint.py <notes> [--json]` | the Phase 0 findings — budgets, frontmatter, section sets, Components, increments, Autotest, streams, ADR format, open questions, and the glossary checks GL1–GL6 |
 | Whether the glossary holds and the corpus obeys it | `bin/glossary-lint.py <notes> [--code <dir>]... [--undefined] [--json] [--quiet]` | GL1 entry fields, GL2 enforceable Forbidden names, GL3 Forbidden or retired names in use, GL4 Code ownership and Status against the code (needs `--code`), GL5 New terms merged, GL6 dead entries, GL7 clusters and term links; `--undefined` lists compound identifiers no entry holds. Exit 1 = a finding |
 | One artifact's budget | `bin/budget-check.py <file>` | over/under, and where it splits |
 | Every artifact's budget | `bin/budget-sweep.sh <notes>` | exit 1 when any is over |
-| One concept spelled two ways | `bin/term-variants.py <notes>/todos/*.md <notes>/spec.md` | exit 1 and each variant group |
+| One concept spelled two ways | `bin/term-variants.py <notes>/stream-*/todos/*.md <notes>/spec.md` | exit 1 and each variant group |
 | Whether the spec may advance | `wm-open-questions.sh <notes> [--count\|--slugs]` | the open questions in `QUESTIONS.md`; exit 1 when any is open |
 | Archive a superseded or deprecated ADR | `bin/adr-archive.sh` — PostToolUse hook on `Edit\|Write\|Bash`, reads the hook JSON on stdin | moves each live ADR whose last changelog line starts with `Superseded by [ADR-NNNN]` or `Deprecated:` to `adr/archived/`, and prints the live files that still link to it |
 | Drop a tactical ADR at session end | `bin/adr-tactical-check.sh` — SessionEnd hook, reads the hook JSON on stdin | finds the ADR files the session wrote or edited (from `transcript_path`), and starts a detached {medium} agent that archives each ADR failing the global tests of the `adr` skill with a `Deprecated: tactical, not global` changelog line; log in `~/.claude/logs/adr-tactical-check/` |

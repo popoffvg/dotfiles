@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# PostToolUse (Edit|Write): format the ```ts blocks in either half of a todos/TODO-N
-# pair after it is authored/edited. In practice only the human half has any — it owns
+# PostToolUse (Edit|Write): format the ```ts blocks in either half of a
+# stream-<s>-<slug>/todos/TODO-S<s>-<n> pair after it is authored/edited. In practice only the human half has any — it owns
 # `## Increments`. Code-block-only; never blocks the write.
 set -euo pipefail
 
@@ -9,7 +9,7 @@ FILE_PATH=$(echo "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null) || 
 
 [[ -z "$FILE_PATH" ]] && exit 0
 case "$FILE_PATH" in
-  */todos/TODO-*.md) ;;
+  */stream-*/todos/TODO-*.md) ;;
   *) exit 0 ;;
 esac
 [[ -f "$FILE_PATH" ]] || exit 0

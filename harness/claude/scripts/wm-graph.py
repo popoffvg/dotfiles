@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Print the TODOs of a wm spec as waves, and the git graph of their branches with each TODO on its commit, as JSON for the wm-graph TUI.
+"""Print the TODOs of a wm spec as streams, and the git graph of their branches with each TODO on its commit, as JSON for the wm-graph TUI.
 
-A wave is the set of TODOs whose `depends_on` TODOs of this spec all sit in earlier waves.
+A stream is one user scenario: its TODOs sit in `stream-<s>-<slug>/todos/` and form one git-spice stack in position order.
+The JSON key `waves` repeats the streams as plain TODO lists, one per stream, for the TUI.
 A TODO finds its commit by the `landed as <sha>` of its ledger row, or by a commit subject of its ledger row.
 The branches are the spec branch, the branches the ledger names, and the branches of the worktrees in the project dir.
 
-Exit 0 = JSON printed · 1 = no notes dir with todos/ · 2 = usage.
+Exit 0 = JSON printed · 1 = no notes dir with stream folders · 2 = usage.
 """
 
 from __future__ import annotations
@@ -30,7 +31,9 @@ def load_wm_constraints():
 
 WM_CONSTRAINTS = load_wm_constraints()
 NOTES_DIR_NAMES = (".notes", "_notes")
-TODO_ID = r"\d+(?:\.\d+)*"
+TODO_ID = r"S\d+-\d+"
+STREAM_DIR = re.compile(r"stream-(\d+)-([a-z0-9][a-z0-9-]*)")
+STREAM_TODOS_GLOB = "stream-*/todos"
 GRAPH_LINE_LIMIT = 80
 FIRST_PARENT_SCAN_LIMIT = 300
 UNLABELED_LINE_LIMIT = 10
@@ -46,6 +49,7 @@ class Todo:
     depends_on: list[str]
     increment: str
     prs: list[str]
+    stream_slug: str
     commit_subjects: list[str] = field(default_factory=list)
     landed_shas: list[str] = field(default_factory=list)
     ledger_branches: list[str] = field(default_factory=list)
@@ -57,7 +61,11 @@ class Todo:
 
     @property
     def sort_key(self) -> tuple[int, ...]:
-        return tuple(int(part) for part in self.id.split("."))
+        return tuple(int(part) for part in re.findall(r"\d+", self.id))
+
+    @property
+    def stream(self) -> int:
+        return self.sort_key[0]
 
 
 @dataclass
@@ -75,17 +83,17 @@ class Commit:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("notes_dir", nargs="?", help="wm notes dir with todos/ (default: found from the current dir)")
+    parser.add_argument("notes_dir", nargs="?", help="wm notes dir with stream-<s>-<slug>/todos/ (default: found from the current dir)")
     parser.add_argument("--repo", help="git checkout of the TODO branches (default: found in the project dir)")
     args = parser.parse_args()
     notes_dir = Path(args.notes_dir) if args.notes_dir else find_notes_dir(Path.cwd())
-    if not (notes_dir / "todos").is_dir():
-        sys.exit(f"wm-graph: no todos/ dir in {notes_dir}")
+    if not has_streams(notes_dir):
+        sys.exit(f"wm-graph: no {STREAM_TODOS_GLOB}/ dir in {notes_dir}")
     project_dir = project_dir_of(notes_dir)
     repo = Path(args.repo) if args.repo else find_repo(project_dir)
 
     spec = read_spec(notes_dir / "spec.md")
-    todos = read_todos(notes_dir / "todos")
+    todos = read_todos(notes_dir)
     add_ledger_rows(notes_dir / "spec.md", todos)
     graph_scope, graph = commit_graph(repo, project_dir, spec, todos) if repo else ("", [])
 
@@ -94,12 +102,16 @@ def main() -> int:
 
 
 def find_notes_dir(start: Path) -> Path:
-    """The newest notes dir with a todos/ dir: in the start dir, in a notes dir below it or above it, or in a phase dir of one."""
+    """The newest notes dir with stream folders: in the start dir, in a notes dir below it or above it, or in a phase dir of one."""
     for base in notes_bases(start.resolve()):
-        candidates = [base] if (base / "todos").is_dir() else [d for d in base.glob("*") if (d / "todos").is_dir()]
+        candidates = [base] if has_streams(base) else [d for d in base.glob("*") if has_streams(d)]
         if candidates:
-            return max(candidates, key=lambda d: (d / "todos").stat().st_mtime)
-    sys.exit(f"wm-graph: no wm notes dir with todos/ in or above {start}")
+            return max(candidates, key=lambda d: max(p.stat().st_mtime for p in d.glob(STREAM_TODOS_GLOB)))
+    sys.exit(f"wm-graph: no wm notes dir with {STREAM_TODOS_GLOB}/ in or above {start}")
+
+
+def has_streams(notes_dir: Path) -> bool:
+    return any(p.is_dir() for p in notes_dir.glob(STREAM_TODOS_GLOB))
 
 
 def notes_bases(start: Path) -> list[Path]:
@@ -124,11 +136,12 @@ def read_spec(path: Path) -> Spec:
     return Spec(fields.get("branch", ""), fields.get("status", "?"), fields.get("drives", ""))
 
 
-def read_todos(todos_dir: Path) -> dict[str, Todo]:
+def read_todos(notes_dir: Path) -> dict[str, Todo]:
     todos = []
-    for path in todos_dir.glob("TODO-*.md"):
+    for path in notes_dir.glob(f"{STREAM_TODOS_GLOB}/TODO-*.md"):
         match = re.fullmatch(rf"TODO-({TODO_ID})\.md", path.name)
-        if not match:
+        stream_dir = STREAM_DIR.fullmatch(path.parent.parent.name)
+        if not match or not stream_dir:
             continue
         fields = read_frontmatter(path)
         todo_id = match.group(1)
@@ -139,6 +152,7 @@ def read_todos(todos_dir: Path) -> dict[str, Todo]:
             depends_on=re.findall(rf"TODO-({TODO_ID})", fields.get("depends_on", "")),
             increment=fields.get("increment", ""),
             prs=re.findall(r"https://\S+/pull/\d+", fields.get("prs", "")),
+            stream_slug=stream_dir.group(2),
         ))
     return {todo.id: todo for todo in sorted(todos, key=lambda t: t.sort_key)}
 
@@ -167,23 +181,12 @@ def add_ledger_rows(spec_path: Path, todos: dict[str, Todo]) -> None:
             todo.ledger_branches += re.findall(r"branch `([^`\s]+)`", notes_part)
 
 
-def waves_of(todos: dict[str, Todo]) -> list[list[Todo]]:
-    wave_index: dict[str, int] = {}
-
-    def index_of(todo_id: str, path: frozenset[str]) -> int:
-        if todo_id in wave_index:
-            return wave_index[todo_id]
-        known_deps = [d for d in todos[todo_id].depends_on if d in todos and d not in path]
-        index = 1 + max((index_of(d, path | {todo_id}) for d in known_deps), default=-1)
-        wave_index[todo_id] = index
-        return index
-
-    waves: list[list[Todo]] = []
-    for todo_id, todo in todos.items():
-        index = index_of(todo_id, frozenset())
-        waves.extend([] for _ in range(index + 1 - len(waves)))
-        waves[index].append(todo)
-    return waves
+def streams_of(todos: dict[str, Todo]) -> dict[int, list[Todo]]:
+    """{stream number: its TODOs in stack order}; `todos` is already sorted by stream, then position."""
+    streams: dict[int, list[Todo]] = {}
+    for todo in todos.values():
+        streams.setdefault(todo.stream, []).append(todo)
+    return streams
 
 
 def commit_graph(repo: Path, project_dir: Path, spec: Spec, todos: dict[str, Todo]) -> tuple[str, list[str]]:
@@ -258,7 +261,7 @@ GRAPH_FORMAT = "--format=%x00%H%x00%s%x00%C(yellow)%h%Creset%x00%C(auto)%d%Crese
 
 
 def label_graph_line(line: str, labels: dict[str, Todo]) -> str:
-    """Put the plain label `◆ TODO-N` before the subject of a TODO commit; the TUI colors it by the TODO status."""
+    """Put the plain label `◆ TODO-S<s>-<n>` before the subject of a TODO commit; the TUI colors it by the TODO status."""
     parts = line.split("\x00")
     if len(parts) != 5:
         return line
@@ -269,18 +272,19 @@ def label_graph_line(line: str, labels: dict[str, Todo]) -> str:
 
 
 def print_json(notes_dir: Path, repo: Path | None, spec: Spec, todos: dict[str, Todo], graph_scope: str, graph: list[str]) -> None:
-    waves = [
-        [{
+    streams = [
+        {"id": stream, "slug": stack[0].stream_slug, "todos": [{
             "id": t.id, "title": t.title, "status": t.status, "depends_on": t.depends_on,
             "other_spec_deps": [d for d in t.depends_on if d not in todos],
             "increment": t.increment, "prs": t.prs, "branch": t.branch,
-        } for t in wave]
-        for wave in waves_of(todos)
+        } for t in stack]}
+        for stream, stack in streams_of(todos).items()
     ]
     document = {
         "notes_dir": str(notes_dir.resolve()), "repo": str(repo or ""),
         "spec": {"branch": spec.branch, "status": spec.status, "drives": spec.drives},
-        "waves": waves, "graph_scope": graph_scope, "graph": graph,
+        "streams": streams, "waves": [s["todos"] for s in streams],
+        "graph_scope": graph_scope, "graph": graph,
     }
     json.dump(document, sys.stdout)
 

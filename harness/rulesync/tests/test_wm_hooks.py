@@ -235,6 +235,8 @@ class WmAgentsTests(unittest.TestCase):
             project = Path(temporary)
             notes = project / '.notes'
             (project / 'AGENTS.md').write_text('# Existing rules\n\nKeep this.\n')
+            stream = notes / 'stream-1-snapshot-create'
+            stream.mkdir(parents=True)
             wm_agents.create_wm_agents(project, notes)
             first = {path: path.read_bytes() for path in project.rglob('*.md')}
             wm_agents.create_wm_agents(project, notes)
@@ -242,7 +244,7 @@ class WmAgentsTests(unittest.TestCase):
             text = (project / 'AGENTS.md').read_text()
             self.assertTrue(text.startswith('# Existing rules\n\nKeep this.\n'))
             self.assertEqual(text.count('<!-- wm-workflow:start -->'), 1)
-            for directory in (project, notes, notes / 'todos'):
+            for directory in (project, notes, stream / 'todos'):
                 self.assertTrue((directory / 'AGENTS.md').is_file())
                 self.assertFalse((directory / 'CLAUDE.md').exists())
             self.assertIn('/code verify', (notes / 'AGENTS.md').read_text())

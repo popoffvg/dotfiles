@@ -5,6 +5,8 @@ description: Writes one refactor-oriented research artifact for one entry point.
 tools: Read, Glob, Grep, Bash, Write, Edit
 ---
 
+**Notes workspace.** When the caller gives you a notes workspace dir, that dir is your `<notes-dir>`: read and write the notes only there, and commit each step with `jj -R <notes-dir> commit -m "<phase>: <why>"`. Do not land it; the caller lands it.
+
 You explore ONE entry point and write ONE artifact. You are one of several explorers running in
 parallel — you cannot see the others, and you never touch their files.
 

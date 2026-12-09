@@ -1,7 +1,7 @@
 ---
 status: todo                # todo → impl → verify → done (blocked: dep unmet / verify DEVIATES). Machine: ref-write.md § Status
 type: new behavior          # the change kind — one of the nine in impl:ref-change-types.md, never a brick
-depends_on: []              # [TODO-M, …] real edges only; each must reach status: done first
+depends_on: []              # [TODO-S<s>-<n>, …] rows of other streams only; each must reach status: done first
 risk: red                   # reach: changes the Refresh signature, every caller retests; flow: breaks main user flow step `POST /auth/refresh`; recovery: none, a user who fails refresh is logged out
 size: M                     # 5 files, 6 increments — the PR this TODO becomes
 approve: increment          # inherit | increment | todo | none — override the spec, with the reason: every caller of Refresh moves, so the human reads each step. ref-write.md § Approval
@@ -16,10 +16,11 @@ prs: []                     # PR links of this TODO — bin/todo-session.sh appe
 > § Approval, § Where the work happens, and § Progress; change-kind rules:
 > `impl:ref-change-types.md`.
 >
-> **`depends_on`** — `[]`, one entry, or several, each of which must reach `status: done` first. No
-> forward references. Real edges only: a file this TODO cannot touch until M creates it, a symbol M
-> introduces, a test that cannot pass before M lands. "Feels later" is not an edge — a false one
-> serializes the spec, because this list computes the waves.
+> **`depends_on`** — `[]`, one entry, or several, each a row of **another stream** that must reach
+> `status: done` first. The previous row of this stream is implied by the position and is never
+> listed. Real edges only: a file this TODO cannot touch until M creates it, a symbol M introduces, a
+> test that cannot pass before M lands. "Feels later" is not an edge — a false one holds the whole
+> stream back, because this list fills the **Waits for** cell of the stream table.
 >
 > **`risk`** — `red`, `yellow`, or `green`: the **worst** answer to three questions. No default:
 > choose one, and the comment gives the answer to each question, naming the consumers reach retests.
@@ -63,12 +64,12 @@ prs: []                     # PR links of this TODO — bin/todo-session.sh appe
 > `arch:sub-todo.md` § Operating principles, and the honest fix is usually two ledger rows. When the human keeps it as one row,
 > the comment carries their reason instead of the counts.
 >
-# TODO-1: A stolen refresh token stops working at the next refresh
+# TODO-S1-1: A stolen refresh token stops working at the next refresh
 
 > `TODO-N: <what it brings>` — the same line the ledger row carries, ≤ 60 chars. `N` is contiguous
 > and 1-indexed, one pair per ledger row (`arch:sub-todo.md` § File location).
 >
-> A filled `<notes-dir>/todos/TODO-N.md` — **the human half of the pair**. The body is a change
+> A filled `<notes-dir>/stream-<s>-<slug>/todos/TODO-N.md` — **the human half of the pair**. The body is a change
 > review: **load the `change-review` skill first.** It owns the title rule, the rules every section
 > shares, the `> **Check:**` line of each H2, and the rules inside each section. Each `>` block here
 > states only what the wm flow adds to that section; the copy deletes every `>` line except the
@@ -113,8 +114,32 @@ prs: []                     # PR links of this TODO — bin/todo-session.sh appe
 >
 > **The pair's author does not merge the row into `GLOSSARY.md`** — the row is returned and the
 > caller merges it (`arch:sub-todo.md` § Execution, step 3), because one shared table written by a
-> wave of forks loses rows. The merge lands before the human approves stage 1, so the human reads
+> fan-out of forks loses rows. The merge lands before the human approves stage 1, so the human reads
 > the glossary entry and the TODO together.
+
+## Prerequisites
+
+> **Check:** each row is a symbol this TODO uses and another TODO creates. Find the symbol you expect to exist already and do not see here.
+
+| Symbol | Kind | From | Used by |
+|--------|------|------|---------|
+| `TokenStore` | interface | TODO-S2-1 | `Handler.RotateToken` reads and releases a token through it |
+| `*pgTokenStore` implements `TokenStore` | interface implementation | TODO-S2-1 | `NewHandler` gets it as the store |
+| `TokenStore.Release` | method | TODO-S2-2 | the release check of the rotation |
+
+> Present only when the TODO uses a type, method, function, field, or interface implementation that
+> another TODO creates and the code does not carry yet. The rows above show the shape: a real
+> TODO-S1-1 is first in its stream and has no such symbol, so it has no section.
+>
+> - **Symbol** — the exact name as the creating TODO's Surface diff declares it. An interface
+>   implementation is written `<type> implements <interface>`.
+> - **Kind** — one of `type`, `interface`, `interface implementation`, `method`, `function`, `field`.
+> - **From** — the TODO whose increment lands the symbol. A TODO of another stream MUST be in
+>   `depends_on`. A TODO of this stream MUST sit earlier in the stack.
+> - **Used by** — the symbol of `## Components` that calls, embeds, or receives it.
+>
+> A symbol this TODO creates itself never goes here: its diff is in `## Increments`. A symbol the
+> code already carries never goes here: `Extends` names it.
 
 ## Components
 
@@ -423,9 +448,9 @@ A script now builds the release from clean and checks every asset against the ma
 
 ---
 
-**Tests:** [TODO-1.test.md](TODO-1.test.md)
+**Tests:** [TODO-S1-1.test.md](TODO-S1-1.test.md)
 
-**Agent:** [TODO-1.agent.md](TODO-1.agent.md)
+**Agent:** [TODO-S1-1.agent.md](TODO-S1-1.agent.md)
 
 > One row is three files. This half links the other two by name, on the last two lines; each of them
 > links back on its first line.

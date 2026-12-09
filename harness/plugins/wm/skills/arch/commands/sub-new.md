@@ -17,10 +17,10 @@ No `<notes-dir>/spec.md` → write a minimal one (full artifact with the rules p
 - **Open questions** — seed 1–3 as sections of `QUESTIONS.md` (`ref-adr-format.md` § An open question is a section of QUESTIONS.md, example `examples/questions.md`). They live in `QUESTIONS.md`, not in `adr/` and not in `spec.md`; the spec has no Open Questions section. **TODO List** — empty until the grill closes.
 - Load the common `terms` skill to create `<notes-dir>/GLOSSARY.md`, initially with one context heading and no entries.
 - Create `<notes-dir>/PATTERNS.md` from `examples/patterns.md` — the **need → use** table and the reference files the implementer follows. Fill the first rows at init: read the dependency manifest (`go.mod`, `package.json`, `pyproject.toml`, `Cargo.toml`), then search the repo for the code that already meets each common need — retry, poll a remote state, change a state, run calls at once, map an error, reach each external system. One row per need found, each with its `path:line`. Done when every need the repo already meets has a row. `spec.md` mentions `@PATTERNS.md` and holds no pattern content.
-- Create `<notes-dir>/CONCEPTS.md` from `examples/concepts.md` when the work has structure to draw — app architecture, data flow, the flow it changes — using the `show-me` skill. Draw before the ledger: the pictures are what decide a layer, a wave, and where a row splits. Nothing structural → no file, and `spec.md` mentions none.
+- Create `<notes-dir>/CONCEPTS.md` from `examples/concepts.md` when the work has structure to draw — app architecture, data flow, the flow it changes — using the `show-me` skill. Draw before the ledger: the pictures are what decide a layer, a stream, and where a row splits. Nothing structural → no file, and `spec.md` mentions none.
 - What we're NOT doing — empty or "follow language defaults". No `Design Decisions` and no `Open Questions` section: both live in `adr/` (`ref-write.md` § Artifacts).
 
-`AGENTS.md`, `todos/AGENTS.md`, and `RULES.md` are written **once**; if one already exists, leave it — the user owns it after init. `PATTERNS.md` is created once and stays open to extension — patterns as they surface. It is never rewritten from the example after init. Generated implementation constraints have no file: they come from the ADR Properties (`ref-todo-sections.md` § Constraints).
+`AGENTS.md`, each stream's `todos/AGENTS.md`, and `RULES.md` are written **once**; if one already exists, leave it — the user owns it after init. `PATTERNS.md` is created once and stays open to extension — patterns as they surface. It is never rewritten from the example after init. Generated implementation constraints have no file: they come from the ADR Properties (`ref-todo-sections.md` § Constraints).
 
 spec.md exists → check the frontmatter `branch` against the current branch (`ref-write.md` § Spec ownership by branch):
 
@@ -52,13 +52,12 @@ The five answers land in **two** files, each in its one home:
   branches on the value rather than raising a choice with the human. The answer sets the depth for
   every TODO the spec drives; a single TODO that needs a different one overrides it in its own
   frontmatter, and the question is not re-asked per TODO.
-- **The checkout** — *this one* / *a worktree per TODO* — is the `spec.md` frontmatter `where` key,
+- **The checkout** — *this one* / *a worktree per stream* — is the `spec.md` frontmatter `where` key,
   written as `in-place` / `worktree` (`ref-write.md` § Where the work happens). Replace the
   `in-place` default Step 0 wrote. Spec metadata for the same reason. The answer sets the checkout
   for every TODO the spec drives; one TODO that needs its own overrides it in its own frontmatter.
-  Say what `worktree` costs before the human picks it: one tree and one branch per row, each
-  unmerged until they run `/code squash` on it, so a ledger whose rows depend on each other wants
-  `in-place`.
+  Say what `worktree` costs before the human picks it: one tree per stream, its stack unmerged until
+  they submit and merge it, so two streams that run at once want `worktree`.
 - **The other three** go into `<notes-dir>/RULES.md` using the example's copy block: fill the
   Answers table with the three settings and expand each `<…>` in the per-step table. No placeholder
   may survive.
@@ -83,28 +82,18 @@ Every strategic decision is an ADR that the `adr` skill writes — **not** a spe
 #### 2. Draft the main user flow
 Spawn `wm:tester` with the spec path, `<notes-dir>/research/`, and `<notes-dir>/workflows/`. It writes the flow the product MUST keep working as the `main` flow of `<notes-dir>/workflows/flows.json` (`dive:sub-workflow.md` § Rules — `flows.json`), each step an E2E scenario, and updates the entry when one exists. Work that changes no user-visible flow gets no `main` flow; the tester says so. The human approves the flow at the `review→impl` gate — it is what every TODO's `risk` cites (`examples/todo.md`).
 
-#### 3. Compile the plan
-Write a `## Plan` at the bottom of spec.md — 3–5 sentences (one per major branch) plus the **wave** table. No decision-trail table: the decisions live in `adr/`, the rules they settled are printed by `~/.claude/scripts/wm-constraints.py <notes-dir>/adr`, and a reader who wants the reasoning behind either runs the `trace` skill.
+#### 3. Compile the streams and the plan
+Group the ledger rows into **streams**, one per user scenario, and create each stream's folder with its `todos/AGENTS.md` (`ref-write.md` § Streams). Before the stream table, fit the rows to the repo's Greptile settings when it has them (`ref-write.md` § Fit each row to the repo's PR reviewer).
 
-```markdown
-## Plan
+Write a `## Plan` at the bottom of spec.md — 3–5 sentences (one per major branch) plus the **stream** table (shape: `examples/spec.md` § Plan; rules: `ref-write.md` § The stream table — the execution order). No decision-trail table: the decisions live in `adr/`, the rules they settled are printed by `~/.claude/scripts/wm-constraints.py <notes-dir>/adr`, and a reader who wants the reasoning behind either runs the `trace` skill.
 
-<target-picture summary, one sentence per branch>
-
-### Waves — parallel execution
-| Wave | TODOs | Runs together because |
-|------|-------|-----------------------|
-| W1 | TODO-1, TODO-2 | no `depends_on` between them; Files sets disjoint |
-| W2 | TODO-3 | `depends_on: [TODO-1]` |
-```
-
-Build the waves per `ref-write.md` § Waves — group for maximum parallelism: compute the real edges, put every edge-free TODO in `W1`, keep one wave's **Files** sets disjoint, and prefer a split that removes an edge over one that adds a chain. A spec whose waves are all one TODO wide is a serialized spec — re-check whether those edges are real. Before the wave table, fit the rows to the repo's Greptile settings when it has them (`ref-write.md` § Fit each row to the repo's PR reviewer).
+Done when every row sits under one stream, every stream has a Scenario, an E2E line, a folder, and one Plan row.
 
 ### Step 2. Commit + report
-`jj commit -m "<what was grilled, ADRs added, questions closed, ADR count>"` in `<notes-dir>`. Then print: shared-understanding summary (2–3 sentences), the main user flow steps (or "no main user flow"), ADR count and open question count (0 open for READY), the wave table, and the next action — **review the spec, then `/code todo`**.
+`jj commit -m "<what was grilled, ADRs added, questions closed, ADR count>"` in `<notes-dir>`. Then print: shared-understanding summary (2–3 sentences), the main user flow steps (or "no main user flow"), ADR count and open question count (0 open for READY), the stream table, and the next action — **review the spec, then `/code todo`**.
 
 ## Stop at the gate
 
-`new` ends here. It writes neither half of a row — not `todos/TODO-N.md`, not `todos/TODO-N.agent.md`. The spec + ADRs are now
+`new` ends here. It writes neither half of a row — no `TODO-N.md`, no `TODO-N.agent.md`; the only file under a stream folder is its `todos/AGENTS.md`. The spec + ADRs are now
 reviewable; the human reviews and runs `/code todo` when satisfied (the gate — `ref-write.md`). Review
 surfaces gaps → run `/code new` again to re-grill.

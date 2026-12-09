@@ -1,6 +1,6 @@
 ---
 name: deliver
-description: Drive one PR to merge. Check that it can merge, ask the operator about each blocker, then fix red CI without questions until the PR merges.
+description: Drive one PR to merge without questions. Clear each blocker it can, then fix red CI until the PR merges.
 argument-hint: "[<pr-number> | <pr-url>]"
 disable-model-invocation: true
 ---
@@ -8,6 +8,17 @@ disable-model-invocation: true
 # Deliver
 
 A **merge blocker** is a state that only a person can clear: a merge conflict, a draft, requested changes, a missing approval, an open review thread, or a branch protection rule. Red CI is not a merge blocker. This skill fixes red CI.
+
+## Run it in a subagent
+
+The main session writes only the goal line of step 4 and the final report. A `{medium}` subagent does all other work. In Claude Code, `{medium}` is the `effort-medium` agent (Sonnet).
+
+1. Write the goal line of step 4 with the PR URL.
+2. Spawn one `effort-medium` agent in the background. Give it the path of this file, the PR argument, and the task "Do steps 1 to 6. Skip the goal line. Return the report of the last paragraph."
+3. When the agent stops on a blocker or a CI failure that needs the operator, relay its report. Do not redo its work in the main session.
+4. When the agent fails from deficient reasoning, spawn `effort-heavy` once for the same task.
+
+Done when the report of the agent is relayed.
 
 ## Steps
 
@@ -33,13 +44,22 @@ A **merge blocker** is a state that only a person can clear: a merge conflict, a
 
    Pending or red CI is not a blocker. `BEHIND` is not a blocker: step 4 updates the branch. Done when every row is checked.
 
-3. **Ask about the blockers.** When the list is not empty, show each blocker as one line: the slug, the evidence, and the action you recommend. Ask with `AskUserQuestion`, one question per blocker, the recommended action first, and `wait for the reviewer` as an option for `changes-requested`, `approval-missing`, and `open-thread`. Do the answered actions. Never resolve a conflict, reply to a reviewer, or mark the PR ready without an answer. A blocker answered with `wait for the reviewer` stays open and does not stop step 4. Done when every blocker is cleared or answered with `wait for the reviewer`.
+3. **Clear the blockers.** Do not ask the operator. Do the action of each blocker:
+
+   | Blocker | Action |
+   |---|---|
+   | `merge-conflict` | On a branch that `gs log short` lists, run `gs upstack restack`; else merge the base into the branch. Resolve each conflict so both sides keep their intent, then push. When a conflict needs a product decision, report it and stop. |
+   | `draft-pr` | `gh pr ready <pr>` |
+   | `changes-requested`, `open-thread` | Make the code change that the comment asks for when it is clear, then push. Never reply to the reviewer or resolve the thread. An unclear comment stays open. |
+   | `approval-missing`, `protection-rule` | None. The blocker stays open. |
+
+   An open blocker does not stop step 4. Done when every blocker has its action done.
 
 4. **Set the goal.** Write this line as text, with the PR URL:
 
-   /goal <pr-url> is merged, or a new merge blocker waits for the operator, or a CI failure needs the operator
+   /goal <pr-url> is merged, or a merge blocker needs the operator, or a CI failure needs the operator
 
-   Do not ask the operator anything until one of those three holds. Turn on the merge on green with `gh pr merge <pr> --auto` and the first method the repo allows, in this order: `--squash`, `--merge`, `--rebase` (`gh repo view <owner>/<repo> --json squashMergeAllowed,mergeCommitAllowed,rebaseMergeAllowed`). When `--auto` fails because the repo has no auto-merge, merge in step 6. When `mergeStateStatus` is `BEHIND`, update the branch: on a branch that `gs log short` lists, run `gs upstack restack` and `gs upstack submit`; else run `gh pr update-branch <pr>`. Done when the goal line is written and auto-merge is on or step 6 owns the merge.
+   Do not ask the operator anything. Turn on the merge on green with `gh pr merge <pr> --auto` and the first method the repo allows, in this order: `--squash`, `--merge`, `--rebase` (`gh repo view <owner>/<repo> --json squashMergeAllowed,mergeCommitAllowed,rebaseMergeAllowed`). When `--auto` fails because the repo has no auto-merge, merge in step 6. When `mergeStateStatus` is `BEHIND`, update the branch: on a branch that `gs log short` lists, run `gs upstack restack` and `gs upstack submit`; else run `gh pr update-branch <pr>`. Done when the goal line is written and auto-merge is on or step 6 owns the merge.
 
 5. **Fix the red CI.** Watch the required checks in the background until none is pending: `gh pr checks <pr> --required --watch`. For each failed required check:
    1. Read the failed log: `gh run view <run-id> --log-failed`.

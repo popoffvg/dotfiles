@@ -3,41 +3,50 @@ input=$(cat)
 cwd=$(echo "$input" | jq -r '.workspace.current_dir // .cwd // ""')
 model=$(echo "$input" | jq -r '.model.display_name // ""')
 used=$(echo "$input" | jq -r '.context_window.used_percentage // empty')
-
-# Real path (for git); keep a display copy with $HOME collapsed to ~.
-cwd_real="$cwd"
-cwd="${cwd/#$HOME/~}"
-
-parts=""
-
-if [ -n "$cwd" ]; then
-  parts="$cwd"
+session_id=$(echo "$input" | jq -r '.session_id // empty')
+effort=$(echo "$input" | jq -r '.effort.level // .effort // empty' 2>/dev/null)
+if [ -z "$effort" ]; then
+  effort=$(jq -r '.effortLevel // empty' "$HOME/.claude/settings.json" 2>/dev/null)
 fi
 
+parts=()
+
 if [ -n "$model" ]; then
-  parts="$parts | $model"
+  if [ -n "$effort" ]; then
+    parts+=("$model ($effort)")
+  else
+    parts+=("$model")
+  fi
 fi
 
 if [ -n "$used" ]; then
-  used_int=${used%.*}
-  parts="$parts | ctx: ${used_int}%"
+  parts+=("ctx: ${used%.*}%")
+fi
+
+if [ -n "$cwd" ] && branch=$(git -C "$cwd" branch --show-current 2>/dev/null); then
+  [ -z "$branch" ] && branch=$(git -C "$cwd" rev-parse --short HEAD 2>/dev/null)
+  git_dir=$(git -C "$cwd" rev-parse --git-dir 2>/dev/null)
+  case "$git_dir" in
+    */worktrees/*) parts+=("⎇ $branch [wt: ${git_dir##*/worktrees/}]") ;;
+    *) parts+=("⎇ $branch") ;;
+  esac
+fi
+
+pins_file="$HOME/.claude/pins/$session_id.json"
+if [ -n "$session_id" ] && [ -f "$pins_file" ]; then
+  pins=$(jq -r 'if type == "array" then length else (.pins // []) | length end' "$pins_file" 2>/dev/null)
+  [ -n "$pins" ] && [ "$pins" != "0" ] && parts+=("📌 $pins")
 fi
 
 # wm code mode: show a segment when the current branch is under code mode.
-# Logic lives in the wm plugin; local-plugins is a directory marketplace, so the
-# plugin runs straight from the repo — reference its bin/ by the repo path.
 wm_code_mode="$HOME/git/dotfiles/harness/plugins/wm/bin/wm-code-mode.sh"
-if [ -n "$cwd_real" ] && [ -x "$wm_code_mode" ]; then
-  seg=$("$wm_code_mode" status "$cwd_real" 2>/dev/null || true)
-  [ -n "$seg" ] && parts="$parts | $seg"
+if [ -n "$cwd" ] && [ -x "$wm_code_mode" ]; then
+  seg=$("$wm_code_mode" status "$cwd" 2>/dev/null || true)
+  [ -n "$seg" ] && parts+=("$seg")
 fi
 
-# self-improvement: how many kept lessons wait to be harvested, out of all kept.
-# Same arrangement as the wm segment — the counting lives in the plugin.
-lessons_status="$HOME/git/dotfiles/harness/plugins/self-improvement/scripts/lessons-status.sh"
-if [ -x "$lessons_status" ]; then
-  seg=$("$lessons_status" 2>/dev/null || true)
-  [ -n "$seg" ] && parts="$parts | $seg"
-fi
-
-printf "%s" "$parts"
+out=""
+for p in "${parts[@]}"; do
+  out="${out:+$out | }$p"
+done
+printf "%s" "$out"

@@ -1,6 +1,6 @@
 # review — the report file
 
-> A filled `<notes-dir>/review/TODO-3/report.md`. reviewrules writes it; the caller never edits
+> A filled `<notes-dir>/review/TODO-S1-3/report.md`. reviewrules writes it; the caller never edits
 > it. The run behind it is `ref-reviewrules.md`.
 
 ```

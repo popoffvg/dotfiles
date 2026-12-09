@@ -87,6 +87,18 @@ if [[ "$BASE" == "spec.md" ]]; then
   fi
 fi
 
+# --- the gate: a TODO `status:` moves only along bin/todo-moves.tsv -----------
+TODO_MOVE="$(dirname "${BASH_SOURCE[0]}")/todo-move.sh"
+if [[ "$BASE" =~ ^TODO-S[0-9]+-[0-9]+\.md$ ]] && "$TODO_MOVE" enabled "$(dirname "$(dirname "$(dirname "$FILE_PATH")")")"; then
+  STATUS_TEXT=$(new_text) || block "WM cannot validate the proposed TODO status."
+  NEW_STATUS=$(grep -m1 -E '^status:' <<<"$STATUS_TEXT" | awk '{print $2}' || true)
+  OLD_STATUS=-
+  [[ -f "$FILE_PATH" ]] && OLD_STATUS=$("$TODO_MOVE" status "$FILE_PATH")
+  if [[ -n "$NEW_STATUS" && "$NEW_STATUS" != "$OLD_STATUS" ]]; then
+    REASON=$("$TODO_MOVE" check "$OLD_STATUS" "$NEW_STATUS") || block "$REASON"
+  fi
+fi
+
 # --- the gate: every `approve:` value is one impl can read --------------------
 # The enum and the two per-level defaults are owned by `arch:ref-write.md` § Approval.
 # `bin/spec-lint.py` check B3 re-checks the TODO half at verify time; this hook is what
@@ -99,9 +111,9 @@ The whole enum:
   increment — show the real diff after each increment and wait
   todo      — apply every increment, then show the whole diff once and wait
   none      — never stop; the reviewrules run is the only review the change gets
-  inherit   — TODO-N.md only: take the spec's value
+  inherit   — TODO-S<s>-<n>.md only: take the spec's value
 
-Defaults: a missing key on spec.md reads as `increment`, a missing key on a TODO-N.md
+Defaults: a missing key on spec.md reads as `increment`, a missing key on a TODO-S<s>-<n>.md
 reads as `inherit`. Write an override's reason as a trailing comment on the key.
 Owned by arch:ref-write.md § Approval.
 EOF
@@ -140,10 +152,10 @@ if [[ "$BASE" == "spec.md" || "$BASE" == TODO-*.md ]]; then
   read -r -d '' WHERE_ENUM <<'EOF' || true
 The whole enum:
   in-place — write into the current checkout, on the spec's branch
-  worktree — create this TODO's own worktree first, at <task folder>/todo-N, off the spec's branch, and work there
-  inherit  — TODO-N.md only: take the spec's value
+  worktree — work in the stream's worktree, created by its first TODO, at <task folder>/stream-<s>; each TODO is a git-spice branch stacked on the previous TODO of its stream
+  inherit  — TODO-S<s>-<n>.md only: take the spec's value
 
-Defaults: a missing key on spec.md reads as `in-place`, a missing key on a TODO-N.md
+Defaults: a missing key on spec.md reads as `in-place`, a missing key on a TODO-S<s>-<n>.md
 reads as `inherit`. Write an override's reason as a trailing comment on the key.
 Owned by arch:ref-write.md § Where the work happens.
 EOF

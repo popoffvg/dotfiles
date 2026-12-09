@@ -296,7 +296,7 @@ have started it. A brick built out of order → the dependency graph has a cycle
 domain, not with a lazy reference.
 
 Parts in order: open the clients, build the gateways, build the services, start the edges. This is
-the same deepest-first order the TODO layers use (`ref-write.md` § TODO ordering and waves).
+the same deepest-first order the TODO layers use (`ref-write.md` § TODO ordering inside a stream).
 
 ```ts
 namespace Main {

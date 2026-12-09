@@ -89,15 +89,15 @@ $candidate
 Answer two questions about this candidate.
 
 1. \"half\": which file does this content belong in?
-   \"human\" = TODO-N.md (Outcome, New terms, Components, Surface, Autotest, Commit).
+   \"human\" = TODO-S<s>-<n>.md (Outcome, New terms, Components, Surface, Autotest, Commit).
              Surface is the ONE diff in the pair, so any fenced diff, or a file-contract
              block for a file that has no surface, is human.
-   \"agent\" = TODO-N.agent.md (Changes, Files, Pre-reads, Manual test, Gotchas). Changes holds the increments as Files + Surface + Do + Blast radius prose, and
+   \"agent\" = TODO-S<s>-<n>.agent.md (Changes, Files, Pre-reads, Manual test, Gotchas). Changes holds the increments as Files + Surface + Do + Blast radius prose, and
              carries no diff at all. No pair file holds a rule or the wm-constraints.py command.
    \"corpus\" = outside the pair, in adr/. A settled rule an increment can violate is a
              Property of an ADR, and the Property line IS the rule text; a REASON — why a choice
              was made, what lost, what a reviewer would argue with — is the rest of that same ADR.
-             No file under todos/ ever carries a rule table or an origin link.
+             No file under stream-<s>-<slug>/todos/ ever carries a rule table or an origin link.
 
 2. \"form\": does it ship as written, or must it be reshaped?
    \"keep\"    = it is already the right form for its section: a changed surface as a diff, a

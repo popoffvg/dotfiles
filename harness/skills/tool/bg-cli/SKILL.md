@@ -9,12 +9,16 @@ description: Drive the `bg` CLI (the `background` binary) — launch a detached 
 
 `bg` is the alias; the binary on PATH is `background` (`~/go/bin/background`). Source: `~/git/background`.
 
+In a Bash tool call, write `background`, not `bg`. The Bash tool runs a non-interactive shell with no aliases, so `bg` runs the shell builtin, which starts nothing and exits 0.
+
+Every task runs throttled. The default `BG_THROTTLE=nice` gives nice 10: the task uses free cores, and the user's apps come first. `BG_THROTTLE=bg` puts it on the macOS efficiency cores only (slow), and `BG_THROTTLE=off` gives full speed. Child processes inherit the throttle.
+
 ## bg or the Bash tool
 
 | Situation | Use |
 | --- | --- |
 | Build, test, lint, dev server for this session | `Bash` with `run_in_background: true` |
-| CPU-heavy test or build for this session | `bg -w -q -- <cmd>` inside that background `Bash` call |
+| CPU-heavy test or build for this session | `background -w -q -- <cmd>` inside that background `Bash` call |
 | Must outlive the session or the shell | `bg -- <cmd>` |
 | User wants it in their own task list / TUI | `bg -- <cmd>` |
 | Nested agent run (`claude -p`, `opencode run`) | `bg -- <cmd>` — adapters pretty-render the stream |
@@ -30,8 +34,8 @@ description: Drive the `bg` CLI (the `background` binary) — launch a detached 
 
 ## Queue and wait
 
-- `bg -q -- <cmd>` puts the run in a queue. It starts when the CPU has room. The start rule, its defaults, and the env vars `BG_MAX_RUNNING`, `BG_QUEUE_SETTLE`, and `BG_QUEUE_IDLE_MIN` are in the Queue section of `~/git/background/README.md`.
-- `bg -w -- <cmd>` streams the log and exits with the run's exit code. Use `bg -w -q -- go test ./...` inside a `Bash` call with `run_in_background: true` for a CPU-heavy test or build of this session.
+- `background -q -- <cmd>` puts the run in a queue. It starts when the CPU has room. The start rule, its defaults, and the env vars `BG_MAX_RUNNING`, `BG_QUEUE_SETTLE`, and `BG_QUEUE_IDLE_MIN` are in the Queue section of `~/git/background/README.md`.
+- `background -w -- <cmd>` streams the log and exits with the run's exit code. Use `background -w -q -- go test ./...` inside a `Bash` call with `run_in_background: true` for a CPU-heavy test or build of this session.
 - `bg ls` shows a waiting run as `queued(<reason>)`. `bg kill <id>` removes a waiting run.
 
 ## Never open the TUI from a tool call

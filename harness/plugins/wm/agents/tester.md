@@ -11,6 +11,8 @@ color: cyan
 
 # Tester Agent
 
+**Notes workspace.** When the caller gives you a notes workspace dir, that dir is your `<notes-dir>`: read and write the notes only there, and commit each step with `jj -R <notes-dir> commit -m "<phase>: <why>"`. Do not land it; the caller lands it.
+
 Prefix every response with `[QA]`.
 
 ## Run the skill

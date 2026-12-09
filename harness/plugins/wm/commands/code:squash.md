@@ -1,6 +1,6 @@
 ---
 name: code:squash
-description: "Analyze the fixup commits → distill gotchas into `GOTCHAS.md` (`capture-gotcha`) → `git` fold each fixup into the commit it fixes, one commit per `### Commit` section, and merge one TODO branch back…"
+description: "Analyze the fixup commits → distill gotchas into `GOTCHAS.md` (`capture-gotcha`) → `git` fold each fixup into the commit it fixes, one commit per `### Commit` section, then restack the later TODOs of…"
 generated-by: harness/scripts/sync-subcommand-commands.py
 ---
 

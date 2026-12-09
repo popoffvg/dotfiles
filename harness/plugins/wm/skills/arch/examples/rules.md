@@ -39,7 +39,7 @@ it over its own defaults. Hard gates stand regardless: the human reads the spec 
 | Step | Direct — ask me | Alone — decide and log |
 |------|-----------------|------------------------|
 | `new` | Scope, the Goal, anything in What we're NOT doing, every open question, any decision that changes the target picture | Facts the codebase answers, wording, ADR numbering, glossary terms |
-| `todo` | A ledger row that must split or merge, an outcome the body cannot deliver | Body wording, file lists, test names, wave grouping that follows the real edges |
+| `todo` | A ledger row that must split or merge, an outcome the body cannot deliver | Body wording, file lists, test names, stream grouping that follows the user scenarios |
 | `verify` | Nothing — report the verdict | The whole audit |
 | `impl` | Any new dependency. What else it shows is the `approve` key, not a row here | Code shape, a file outside the TODO's **Files** the work needs, refactors the outcome needs |
 | `revise` | Outcome shifts, dropped steps, superseding a decision I made | Drift edits where the outcome holds, link repoints, archive moves |

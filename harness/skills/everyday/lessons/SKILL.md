@@ -3,8 +3,7 @@ name: lessons
 description: >-
   Prepare a dependency-ordered course from a document corpus, rewrite existing
   vault lessons in place, or adapt a course to Bloop's Markdown reader. Includes
-  sourced teaching and application questions. Self-improvement scan reports use
-  self-improvement:lessons.
+  sourced teaching and application questions.
 argument-hint: "[corpus or existing course, optionally quiz or lessons only]"
 ---
 

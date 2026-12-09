@@ -1,23 +1,22 @@
 [local]
-agent = "fantasy"
-base_url = "http://127.0.0.1:4000/v1"
-model = "gpt-6.1-sol"
-hypothesis_model = "gpt-6-astra"
-hypothesis_check_model = "gpt-6.1-sol"
+agent = "claude"
+model = "sonnet"
+hypothesis_model = "opus"
+hypothesis_check_model = "sonnet"
 reasoning_effort = "medium"
 rule_reasoning_effort = "medium"
 plugin_dir = "~/.config/reviewrules/plugins"
 
 [local.profiles.light]
-model = "gpt-6-luna"
+model = "haiku"
 reasoning_effort = "low"
 
 [local.profiles.medium]
-model = "gpt-6.1-sol"
+model = "sonnet"
 reasoning_effort = "low"
 
 [local.profiles.heavy]
-model = "gpt-6-astra"
+model = "opus"
 reasoning_effort = "medium"
 fork_steps = 16
 

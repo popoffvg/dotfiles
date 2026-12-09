@@ -24,6 +24,7 @@ this skill.
 | — | How a shown diff is announced: the nine change types, the typed table per increment, the start point for a whole-TODO read. | `references/ref-change-types.md` |
 | `auto` | Unattended run of the whole ledger: arm the `/goal` Stop hook → per TODO (read `LESSONS.md` → impl → the `review:sub-todo.md` review → `squash` the round's fixups → append `LESSONS.md` → `capture-gotcha`) → optional deploy → verify E2E. No per-increment approval. | `commands/sub-auto.md` |
 | `fix` | Close a gap (bug / missing / adjust) by fixing the ADR, then the code. | `commands/sub-fix.md` |
+| `deliver` | Drive the current version to an open PR without a stop: `/goal` → commit → the review → quality gate → push and open the PR → fix red CI until green. Never merges. | `commands/sub-deliver.md` |
 | `squash` | Read the fixup trail → distill gotchas into `GOTCHAS.md` (`capture-gotcha`) → fold each fixup into the commit it fixes, one commit per `### Commit` section, and merge one TODO branch back when `impl` ran under `where: worktree`. Called by hand once per such branch, and by `auto` per TODO. | `commands/sub-squash.md` |
 | `commit` | When to commit and how a correction lands (fixups) — shared by `impl`, `auto`, `fix`. The message itself: the `commit-message` skill. | `commands/sub-commit.md` |
 

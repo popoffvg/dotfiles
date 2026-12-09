@@ -7,7 +7,7 @@ Checks the citation forms the wm house style uses:
   [text](relative/path.md)          -> a real path on disk
 
 A bare `file.md` with no heading and no match anywhere in the plugin is treated as a
-notes-dir artifact (TODO-N.md, LESSONS.md, spec.md in a work dir) and skipped: only a
+notes-dir artifact (TODO-S<s>-<n>.md, LESSONS.md, spec.md in a work dir) and skipped: only a
 citation that names a skill, or pins a heading, is claimed to live in the plugin.
 
 Usage: check-skill-citations.py <plugin-root> [--quiet]
@@ -23,7 +23,7 @@ known_skills = {p.name for p in skills_dir.iterdir() if p.is_dir()} if skills_di
 
 # Artifacts that live outside the plugin: a work notes dir, or the harness' own always-loaded
 # files. A citation naming one of these is never a claim about a file in the plugin.
-EXTERNAL = re.compile(r"^(TODO-[\w.]+|LESSONS\.md|impl-learnings\.md|CODE_STYLE\.md|PATTERNS\.md|CLAUDE\.md|RULES\.md|CONCEPTS\.md|verify-TODO[\w.-]*|\d{3,4}-[\w-]+\.md)$")
+EXTERNAL = re.compile(r"^(TODO-[\w.-]+|LESSONS\.md|impl-learnings\.md|CODE_STYLE\.md|PATTERNS\.md|CLAUDE\.md|RULES\.md|CONCEPTS\.md|verify-TODO[\w.-]*|\d{3,4}-[\w-]+\.md)$")
 
 heads: dict[pathlib.Path, list[str]] = {}
 def headings(p):

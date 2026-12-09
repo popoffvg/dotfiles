@@ -145,8 +145,8 @@ Keep this suite as the guard that stops anyone claiming the split works because 
 Gates under test — two axes, both applied to one block of candidate content:
 
 - **`half`** → `human` | `agent` | `corpus` : which file the content belongs in.
-  `human` is `TODO-N.md` (Outcome, New terms, Components, Flow changes, **Increments**, Commit), `TODO-N.test.md` holds Autotest; `agent` is
-  `TODO-N.agent.md` (Files, Pre-reads, Manual test, Gotchas); `corpus` is outside the pair: `adr/`, which holds a settled rule an increment can
+  `human` is `TODO-S<s>-<n>.md` (Outcome, New terms, Components, Flow changes, **Increments**, Commit), `TODO-S<s>-<n>.test.md` holds Autotest; `agent` is
+  `TODO-S<s>-<n>.agent.md` (Files, Pre-reads, Manual test, Gotchas); `corpus` is outside the pair: `adr/`, which holds a settled rule an increment can
   violate and the reason behind it alike.
   **Every diff is human** — each increment in `## Increments` carries its own diff, and no other section carries one. **No rule and no origin link
   is ever in the pair** — a rule is a Property of an ADR in `adr/`, printed

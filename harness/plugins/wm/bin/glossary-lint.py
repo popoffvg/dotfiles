@@ -4,7 +4,7 @@
 An entry is any heading whose block carries a `- **Status:**` bullet. A heading without one is a
 context (`#`) or a cluster (`##`); an entry is a `###` under a cluster. Shape: common `terms` skill, `CONTEXT-FORMAT.md`.
 
-The live corpus is `spec.md`, `todos/*.md`, `adr/*.md` (archived ADRs excluded), the
+The live corpus is `spec.md`, `stream-*/todos/*.md`, `adr/*.md` (archived ADRs excluded), the
 glossary's own definitions, and every `--code` root. A name matches across case and across the
 separators `_`, `-`, and space, so `run id` finds `RunID`, `run_id`, and `runId`.
 
@@ -139,7 +139,7 @@ def name_pattern(name):
 
 def corpus_files(notes, code_roots):
     files = [os.path.join(notes, "spec.md")]
-    files += sorted(glob.glob(os.path.join(notes, "todos", "*.md")))
+    files += sorted(glob.glob(os.path.join(notes, "stream-*", "todos", "*.md")))
     files += sorted(glob.glob(os.path.join(notes, "adr", "[0-9]*.md")))
     for root in code_roots:
         for dirpath, dirnames, filenames in os.walk(root):
@@ -326,7 +326,7 @@ def new_terms_rows(lines):
 def check_new_terms(entries, notes, f):
     row = f.check("GL5", "every TODO `## New terms` row is a glossary entry")
     known = {e["term"].lower() for e in entries if e["status"] != "retired"}
-    for path in sorted(glob.glob(os.path.join(notes, "todos", "TODO-*.md"))):
+    for path in sorted(glob.glob(os.path.join(notes, "stream-*", "todos", "TODO-*.md"))):
         if path.endswith((".agent.md", ".test.md")):
             continue
         for term in new_terms_rows(read(path) or []):
@@ -342,7 +342,7 @@ def check_dead(entries, notes_corpus, f):
             continue
         names = [e["term"], *e["code"]]
         if not any(hits(name_pattern(n), notes_corpus) for n in names if name_pattern(n)):
-            f.fail(row, f"GLOSSARY.md:{e['line']} § {e['term']}", "0 uses in spec.md, todos/, adr/",
+            f.fail(row, f"GLOSSARY.md:{e['line']} § {e['term']}", "0 uses in spec.md, stream-*/todos/, adr/",
                    "retire it, or use it where the concept appears")
 
 

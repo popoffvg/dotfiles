@@ -16,6 +16,34 @@ The notes dir (`<notes-dir>`, e.g. `.notes/`) is its **own standalone jj repo**,
 
 **A worktree shares the stores of the repo it came from.** The symlink sits at the worktree root, where the work happens, but the store name comes from the main repo — so a worktree on `feat/parser` reads the same notes as the main checkout on `feat/parser`.
 
+## Workspaces — one per writer
+
+**Every writer of a store works in its own jj workspace, so two writers never share one working copy.** One working copy mixes the edits of parallel writers into one commit with no owner, and a rebase of one writer can overwrite the files of another.
+
+| Writer | Workspace | Dir | Who creates it | Who lands it |
+|---|---|---|---|---|
+| The main checkout | `default` | the store dir | `note-declare.sh` | the Stop hook |
+| A linked git worktree | `wt-<worktree dir name>` | `~/.notes/.workspaces/<store>/wt-<name>` | `notes-locate.sh` on the first prompt in the worktree | the Stop hook |
+| A subagent that writes notes | `<agent>-<id>`, for example `implementer-S1-3` | `~/.notes/.workspaces/<store>/<agent>-<id>` | the caller: `notes-workspace.sh add` | the caller: `notes-workspace.sh land` |
+
+**The jj bookmark `notes` is the trunk.** A workspace lands when it moves `notes` to its last commit. A workspace syncs when it rebases its own unlanded commits and `@` onto `notes`. A workspace never rebases the `@` of another workspace, because that `@` can hold edits that jj did not snapshot yet.
+
+- **Sync** runs on every prompt (`notes-locate.sh`) and after each `land`, so the session reads what agents and other worktrees landed.
+- **Land** refuses a conflicted commit and exits 2. The trunk never carries a conflict. Resolve the conflict in that workspace, commit, and land again.
+- **A worktree** gets its own `.notes` symlink to its workspace. The walk up from the worktree finds that symlink first.
+- **Commit messages** follow § Message convention in every workspace.
+
+```
+notes-workspace.sh add <name> [<notes-dir>]        print the workspace dir; create it on the trunk tip
+notes-workspace.sh land <ws-dir> [-m <message>]    commit what is left, land, forget, remove the dir
+notes-workspace.sh commit <ws-dir> [-m <message>]  commit and land; keep the workspace
+notes-workspace.sh sync [<notes-dir>]              rebase the workspace @ onto the trunk tip
+notes-workspace.sh list [<notes-dir>]              every workspace, with its unlanded commits
+notes-workspace.sh prune [<notes-dir>]             drop clean workspaces untouched for 24 hours
+```
+
+Two sessions in the same checkout share one directory on disk, so they share the `default` workspace. Give a parallel session a git worktree to give it its own workspace.
+
 ## Declaring a note — `bin/note-declare.sh`
 
 ```
@@ -44,7 +72,7 @@ note-declare.sh --list              every store under the store root
 
 **Commit `<notes-dir>` yourself with `jj commit -m "<msg>"` whenever a step changes it.** A TODO, an ADR, `spec.md`, `GLOSSARY.md` — every edit ends in a commit before the turn ends.
 
-`bin/notes-commit-reminder.sh` is the plugin's **Stop** hook, active in every session. When `<notes-dir>` has uncommitted changes, it blocks the stop once and names the changed files. If the agent stops again without a commit, it runs `bin/notes-jj-commit.sh`, which commits the rest under a message that lists the changed basenames.
+`bin/notes-jj-commit.sh` is the plugin's **Stop** hook, active in every session. It never blocks the stop. When the session's own workspace has uncommitted changes at the end of a turn, it commits them under a message that lists the changed basenames, then lands the workspace. It does not touch agent workspaces. Commit with a why-message before the turn ends to keep the intent.
 
 ## Message convention — say *why*, not what
 
@@ -56,7 +84,7 @@ The message states the **phase + the main ideas of the change** — the reasonin
 
 - `writing spec: single-flight token refresh, drop concurrent-queue option`
 - `review: fold status field into notes, decline worklog fallback`
-- `revise TODO-3: split handler, error-wrap at boundary`
+- `revise TODO-S1-3: split handler, error-wrap at boundary`
 
 **A `revise` message starts with the word `revise`, because the next revision searches for that prefix.** `notes-revision-diff.sh` (§ History) finds the before-state by it; a message that opens any other way hides the previous revision from the tool that needs it.
 

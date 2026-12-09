@@ -6,7 +6,7 @@
 # before-state: diffing it against the working copy names the stale artifacts
 # without reading any of them.
 #
-#   notes-revision-diff.sh [TODO-N] [--full] [--log] [--from <revset>] [-- <path>...]
+#   notes-revision-diff.sh [TODO-S<s>-<n>] [--full] [--log] [--from <revset>] [-- <path>...]
 #
 # Exit: 0 diff printed (or nothing changed) · 2 no matching revision
 #       3 no notes jj repo, or jj absent.
@@ -53,7 +53,7 @@ notes=$(notes_find_dir "$PWD") || {
   exit 3
 }
 # jj resolves both the printed paths and any given path against the CWD, so from
-# the project root every path reads `.notes/spec.md` and a `todos` argument
+# the project root every path reads `.notes/spec.md` and a `stream-1-x` argument
 # escapes the repo. Run from inside the notes dir: paths in and out are then the
 # artifact names the spec corpus uses.
 cd "$notes"
@@ -75,7 +75,7 @@ if [[ -z "$base" ]]; then
     echo "  revset: $revset"
     if [[ -z "$from" ]]; then
       echo "  A revision is found by its message prefix, so revise must commit as"
-      echo "  \"revise TODO-N: <ideas>\" (arch:sub-revise.md Step 4)."
+      echo "  \"revise TODO-S<s>-<n>: <ideas>\" (arch:sub-revise.md Step 4)."
     fi
   } >&2
   exit 2
@@ -98,7 +98,7 @@ fi
 
 args=(diff --from "$base" --to '@')
 [[ "$full" -eq 0 ]] && args+=(--stat)
-# root: makes each path repo-relative, so `todos` means the notes' todos dir.
+# root: makes each path repo-relative, so `stream-1-x` means that stream folder of the notes.
 for p in "${paths[@]+"${paths[@]}"}"; do args+=("root:$p"); done
 
 # --stat prints a "0 files changed" footer even when nothing moved, so ask the
