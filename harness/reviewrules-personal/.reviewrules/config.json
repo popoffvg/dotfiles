@@ -8,10 +8,10 @@
     },
     {
       "id": "top-down-file-order",
-      "rule": "In each changed file, the main type and the public entry point come before the helpers, and a new helper comes below its first caller in the same file. FAIL when the diff puts a new helper above the function that first calls it, or puts a new public entry point below the private helpers. Quote both lines.",
+      "rule": "In each changed file, the main type and the public entry point come before the helpers, and a new helper comes below its first caller in the same file. FAIL when the diff puts a new helper above the function that first calls it, or puts a new public entry point below the private helpers. Quote both lines. Also FAIL when one file holds the functions of two run phases (for example the host part that runs before the database opens, and the fork part that runs after) and the order alternates: phase two first, then phase one, then phase two again. A reader must read one phase in one block. List the functions in file order with their phase. Report the file:line of each switch of phase. The edit is: put each phase in one block in run order, or move one phase into its own file named for the phase. When a lint forces the exported declarations first, split the file by phase.\n```go\n// bad: restore_start.go\nfunc (s *StartedRestore) RegisterFork(...) // phase 2, line 59\nfunc StartRestore(...)                     // phase 1, line 125\nfunc readForkRegisterState(...)            // phase 2, line 222\nfunc readHostDB(...)                       // phase 1, line 303\nfunc retryOnConflict(...)                  // phase 2, line 458\n// good: restore_start.go holds StartRestore and the host helpers; restore_register_fork.go holds RegisterFork and the fork helpers\n```",
       "scope": ["**/*.go", "**/*.ts", "**/*.tsx", "**/*.js", "**/*.mjs", "**/*.py", "**/*.rs", "**/*.sh", "**/*.java", "**/*.kt"],
       "severity": "low",
-      "profile": "light"
+      "profile": "medium"
     },
     {
       "id": "happy-path-left",
@@ -123,13 +123,13 @@
     },
     {
       "id": "no-forwarding-helper",
-      "rule": "A new or moved method holds its own logic. FAIL when a method body only forwards its arguments to a new private function with the same or a similar name (`RegisterInstance` calls `registerInstance`), or when a function was moved into a type but its logic stays in a free function next to it. Report the file:line of the method and the helper, and the edit: put the helper body into the method and delete the helper. Exempt a helper that has two or more callers in the diff or the repo.",
+      "rule": "A new or moved method holds its own logic. FAIL when a method body only forwards its arguments to a new private function with the same or a similar name (`RegisterInstance` calls `registerInstance`), or when a function was moved into a type but its logic stays in a free function next to it. Report the file:line of the method and the helper, and the edit: put the helper body into the method and delete the helper. Also FAIL on a thin wrapper that has one or two callers while the rest of the package calls the target directly. First list every new function in the diff whose body is one call to another function, with at most a nil check or an error wrap (`openReadTx`, `openWriteTx`, `readInstanceRestoreInNewTx`). Then count the callers of each with `rg -n '<Name>'`, and count the direct calls of its target in the package. FAIL for each wrapper with one or two callers when the package has at least one direct call of the target. Quote the wrapper and one direct call. The edit is: inline the wrapper at its callers and delete it. Exempt a helper that has three or more callers in the diff or the repo, a helper that names a quirk the reader must not forget (for example a semver parse), and a helper that holds a decision.\n```go\n// bad: two callers, and the package calls NewTx directly in nine other places\nfunc openReadTx(ctx context.Context, db *core.Pl) (*database.Tx, error) {\n    tx, err := db.NewTx(ctx, database.ReadOnly)\n    if err != nil { return nil, fmt.Errorf(\"open read tx: %w\", err) }\n    return tx, nil\n}\n// good: each caller calls db.NewTx(ctx, database.ReadOnly) inline, as the rest of the package does\n```",
       "severity": "medium",
       "profile": "medium"
     },
     {
       "id": "no-interface-split-for-tests",
-      "rule": "A new or changed interface is one interface for one role. FAIL when the diff splits one role into a public interface that embeds a second, unexported or narrower interface, or passes the narrower interface to an implementation function, and the only reason the code shows is that a test fake implements fewer methods. Evidence: the narrow interface has no caller outside the type and its tests. Report the file:line and the edit: join the interfaces into one and make the test fake implement it. Exempt a split where a production caller uses only the narrow interface.",
+      "rule": "A new or changed interface is one interface for one role. FAIL when the diff splits one role into a public interface that embeds a second, unexported or narrower interface, or passes the narrower interface to an implementation function, and the only reason the code shows is that a test fake implements fewer methods. Evidence: the narrow interface has no caller outside the type and its tests. Report the file:line and the edit: join the interfaces into one and make the test fake implement it. Exempt a split where a production caller uses only the narrow interface. Also FAIL on a new interface that has one production implementation and a test double, when the package of the consumer already imports the package of the implementation, so that no import cycle needs the interface. Find the implementers with `rg`. Quote the interface, the one production type, and the test double. The edit is: take the concrete type, and inject the failure through a seam that exists at the boundary (a real store with a failing key, an existing hook). Exempt an interface that breaks an import cycle, and an interface with two production implementations.\n```go\n// bad: one production type (*core.Pl), one test double, and the package already imports core\ntype InstanceRecorder interface { NewTx(ctx context.Context, mode database.Mode) (*database.Tx, error) }\nfunc WaitRestoreFinished(ctx context.Context, db InstanceRecorder) error { ... }\n// good: the consumer takes the type it needs\nfunc WaitRestoreFinished(ctx context.Context, db *core.Pl) error { ... }\n```",
       "severity": "medium",
       "profile": "medium"
     },
@@ -143,6 +143,55 @@
       "id": "no-lazy-completion",
       "rule": "The diff finishes the work it starts. FAIL on any new: `t.Skip`, `xit`, `@skip`, or a disabled or commented-out test; a `TODO`, `FIXME`, `not implemented`, or `panic(\"unimplemented\")` placeholder; an assertion that was weakened or deleted while its code changed; a removed test with no replacement that covers the same behavior; a `//nolint`, `# type: ignore`, or `eslint-disable` added to silence a new finding; an old symbol, file, or package left in place after the diff moved its logic elsewhere. Report the file:line and what is missing. Exempt a placeholder that names an existing ticket id.",
       "severity": "high",
+      "profile": "medium"
+    },
+    {
+      "id": "helpers-in-wrong-file",
+      "rule": "A helper that several files use lives in a file named for its concept, not in the file of one caller. FAIL when the diff adds a helper, constant, or error value to the file of one caller, and a second file of the same package calls it or sets it. Find the callers with `rg -n '<Name>'`. Quote the definition and one use in each other file. The edit is: move the helper to the file of the concept it serves, or to a new file named for that concept (never `helpers` or `utils`). Exempt a helper that sits in the file of its own type. Exempt a helper with one caller.\n```go\n// bad: runner_restore_finish.go declares isDBConflict; restore_start.go and instance_restore_wait.go call it\nfunc isDBConflict(err error) bool { ... }\n// good: db_conflict.go (or the file that owns the transaction retry) declares it; all three files call it\n```",
+      "scope": ["**/*.go"],
+      "severity": "medium",
+      "profile": "medium"
+    },
+    {
+      "id": "type-in-many-files",
+      "rule": "A type is read and set in the files near its definition. FAIL when the diff adds or changes a type in one file, and three or more other files of the package set or read its fields, or set them with a constant declared in yet another file. Count the files with `rg -n '\\.<Field>\\b'`. Quote the type and one use per file. The edit is one of: move the readers and the writers into the file of the type, or hide the fields behind methods of the type (`r.Failed()`, `r.State()`). Exempt a plain record that is the declared input or output of the package, and a type whose fields only its constructor sets.\n```go\n// bad: instanceRestore is defined in instance_restore.go;\n// Failed is set there with restoreFailedRoot from instance_restore_state.go,\n// read in instance_restore_state.go and runner_restore_finish.go, returned in instance_restore_wait.go\ntype instanceRestore struct { Failed bool; ... }\n// good: one file holds the type, restoreFailedRoot, and the method used by the other files\nfunc (r instanceRestore) FailedError() error { ... }\n```",
+      "scope": ["**/*.go"],
+      "severity": "medium",
+      "profile": "medium"
+    },
+    {
+      "id": "enum-switched-many-times",
+      "rule": "One enum has one place that maps each of its values to a decision. FAIL when the diff adds or changes an enum (a named integer or string type with constants) and two or more functions switch on it with a different result per case, and each switch repeats the same error cases (unknown, failed). Quote the enum and every switch. A new value needs one edit per switch: report the count. The edit is one of: a table keyed by the enum with one row per value, a method on the enum for the shared cases, or one function that maps the enum to a decision value that the other functions read. Exempt a switch of fewer than three cases, and two switches that differ only in a returned type.\n```go\n// bad: restoreState is switched in restoreFinished, finishRestore, and markRestoreDone;\n// each switch repeats the Unknown error and the Failed error\nswitch state { case restoreUnknown: return errUnknown; case restoreFailed: return restoreFailedError(); ... }\n// good: one table row per state holds the step of the finish and the step of the wait\nvar restoreSteps = map[restoreState]restoreStep{ restoreFinishes: {finish: switchAndMark, wait: waitMore}, ... }\n```",
+      "scope": ["**/*.go"],
+      "severity": "medium",
+      "profile": "medium"
+    },
+    {
+      "id": "cross-flow-helper-reuse",
+      "rule": "A function of one flow does not call a helper that another flow owns when the helper's name or error text names that other flow. FAIL when a new function of flow A calls a function declared in a file of flow B, and the callee's error text, log text, or name says B (`create tree`, `create step`), so that an error of A names the wrong flow. Quote the call and the text. The edit is one of: move the helper to a neutral file and give it neutral text, or give A its own reader with its own text. Exempt a callee whose name and text name no flow.\n```go\n// bad: the restore reader calls a create-flow helper; the error says \"create tree\"\nfunc readPartsState(tx *database.Tx, root core.ResourceID) (...) { v, err := inputValue(tx, root, name); ... }\n// runner_state.go: return fmt.Errorf(\"the input %s of the create tree names no resource\", name)\n// good: inputValue sits in tree_input.go, and its error says \"the input %s of the tree %s names no resource\"\n```",
+      "scope": ["**/*.go"],
+      "severity": "medium",
+      "profile": "medium"
+    },
+    {
+      "id": "id-decided-twice",
+      "rule": "One value is decided in one function. FAIL when the diff adds or changes code in which the same value (an id, a state, a mode) is chosen in two functions, in one package or in two. The signs are: the second function runs only when the first one returns an empty or default value (`if id == \"\" { id = get() }`), or both functions test the same condition on the path from one entry point. Quote both sites. The edit is: the caller decides once and passes the value down; delete the empty-value fallback and the repeated test. Exempt a repeat across a trust boundary when a one-line comment at the second site gives that reason.\n```go\n// bad: RegisterFork returns \"\" when Working, and startInstance asks again\nid, err := started.RegisterFork(ctx, pl)\nif id == \"\" { id, err = pl.GetOrSetInstanceID(ctx) }\n// good: startInstance reads the id once and passes it down\nid, err := pl.GetOrSetInstanceID(ctx)\nif started != nil && !started.Working { err = started.RegisterFork(ctx, pl, id) }\n```",
+      "scope": ["**/*.go"],
+      "severity": "medium",
+      "profile": "medium"
+    },
+    {
+      "id": "flow-missing-from-package-doc",
+      "rule": "The package doc describes every flow of the package. FAIL when the diff adds a flow (a new exported entry point or a new controller handler that starts its own run path, with its own states) in a package whose doc has a section or a state table for a sibling flow, and the doc names the new flow only in a file list or in a bullet. Quote the doc section of the sibling and the new entry point. Also FAIL when the doc names a function that does not exist (search the name with `rg`). The edit is: add a section with the run order and the state table of the new flow, and name every hop to another package. Exempt a flow that has one function and no states.\n```go\n// bad: doc.go has \"# Create flow\" with a state table; the restore flow appears in the file list only\n// Package snapshots ...\n//\n// # Create flow\n//   (state table)\n// good:\n// # Restore flow\n//   StartRestore -> RegisterFork -> parts -> finish -> WaitRestoreFinished\n//   (state table: None, WaitsForParts, Finishes, Finished, Failed)\n```",
+      "scope": ["**/*.go"],
+      "severity": "medium",
+      "profile": "medium"
+    },
+    {
+      "id": "twin-functions-one-parameter",
+      "rule": "Two functions of the same shape are one function with a parameter. FAIL when the diff adds a function whose body has the same steps as an existing function and differs only in a field name, a key, or a constant (`readRestoreField` and `readRequestField`; `restoreFieldHasValue` and `fieldHasValue`). Find the twin with `rg` on the distinctive call of the body. Quote both bodies. The edit is: one function that takes the field name, used by both callers. When the twin is in an older flow, the edit goes in a separate commit. Exempt two functions that differ in the error text that names their own flow, when the text is the only difference and each flow needs its own text.\n```go\n// bad: the same read for two fields\nfunc readRestoreField(tx *database.Tx, root core.ResourceID) (core.FieldID, error) { return readField(tx, root, \"restore\") }\nfunc readRequestField(tx *database.Tx, root core.ResourceID) (core.FieldID, error) { return readField(tx, root, \"request\") }\n// good: one reader with the name as a parameter\nfunc readInstanceField(tx *database.Tx, root core.ResourceID, name string) (core.FieldID, error)\n```",
+      "scope": ["**/*.go"],
+      "severity": "medium",
       "profile": "medium"
     }
   ]
