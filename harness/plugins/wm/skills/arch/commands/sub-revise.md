@@ -77,7 +77,7 @@ ADR rules: `ref-adr-format.md`. Find the ADRs through `ref-adr-format.md` § Fin
 - A changed fact is patched in the research artifact that holds it.
 - Record a new ADR with the `adr` skill only for a genuinely new choice.
 - Repoint the links on the archive hook's reported worklist in one run
-  (`wm:TOOLS.md` § Patch an artifact). A whole-corpus link audit belongs to `verify`, not a local
+  (`wm:TOOLS.md` § Patch an artifact). A whole-corpus link audit belongs to `spec-verify`, not a local
   revision.
 
 This step is done when every manifest ADR target is current and no live ADR links to one archived
@@ -100,6 +100,8 @@ section the manifest named.
   (`ref-write.md` § The stream table — the execution order).
 - Regenerate the rules only when a Property of an ADR changed
   (`wm:TOOLS.md` § Obey the corpus).
+- Delete `goldfish/TODO-N/resolve.md` of every row whose pair this revision changed, so `todo` reviews
+  it again (`code:ref-goldfish-review.md` § Rounds, Stale).
 
 Commit the completed revision once in `<notes-dir>`:
 `revise TODO-N (+ from <sha> if post-impl): <deltas + ADRs touched>`. The `revise` prefix is

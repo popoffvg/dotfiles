@@ -247,7 +247,7 @@ class WmAgentsTests(unittest.TestCase):
             for directory in (project, notes, stream / 'todos'):
                 self.assertTrue((directory / 'AGENTS.md').is_file())
                 self.assertFalse((directory / 'CLAUDE.md').exists())
-            self.assertIn('/code verify', (notes / 'AGENTS.md').read_text())
+            self.assertIn('/code spec-verify', (notes / 'AGENTS.md').read_text())
             self.assertNotIn('> Copy to', (notes / 'AGENTS.md').read_text())
 
     def test_scaffold_preserves_legacy_instructions(self):

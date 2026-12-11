@@ -48,7 +48,8 @@
     "to-session",
     "skill-builder",
     "deliver",
-    "mental-model"
+    "mental-model",
+    "no-comments"
   ],
   "workflows": "harness/rulesync/workflows"
 }

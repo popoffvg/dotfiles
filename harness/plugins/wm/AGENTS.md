@@ -22,8 +22,8 @@ Four files at this root are shared by all five skills. Nothing else at this leve
 
 ## Rule: the router holds routing and the shared taxonomy, nothing else
 
-`code` owns the subcommand table, the pipeline, and the two cross-cutting references
-(`ref-subcommand-rules.md`, `ref-jj-notes.md`). Every procedure belongs to the skill that owns the
+`code` owns the subcommand table, the pipeline, and the three cross-cutting references
+(`ref-subcommand-rules.md`, `ref-jj-notes.md`, `ref-goldfish-review.md`). Every procedure belongs to the skill that owns the
 work — `arch` designs, `impl` writes source, `review` judges it, `teach` teaches.
 
 `review` is user-invocable too, because judging a diff is a whole job that starts without a spec.

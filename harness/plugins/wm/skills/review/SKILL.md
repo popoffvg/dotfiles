@@ -37,5 +37,5 @@ Pick `todo` when a `<notes-dir>/stream-<s>-<slug>/todos/TODO-N.md` covers the di
 to `impl`, which is the only skill that edits.
 
 **Judges how, never whether.** Whether the code should exist, whether it delivers its Outcome, and
-whether a rule is right are owned by `code:sub-verify.md`, the `verifier` agent, and
+whether a rule is right are owned by `code:sub-spec-verify.md`, the `verifier` agent, and
 `arch:sub-revise.md`.

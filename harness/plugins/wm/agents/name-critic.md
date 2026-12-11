@@ -6,7 +6,7 @@ description: >
   terms` rows, the created `## Components` symbols, and the symbols the `## Increments` diffs add,
   and returns PASS | FAIL with the file:line, the smell, the bug it can hide, and the rename.
   Read-only; it proposes renames and applies none. Writes its report to the `report:` path the
-  caller names. Spawned by `/code verify` (`code:sub-verify.md`). Names in a code diff are the job of
+  caller names. Spawned by `/code spec-verify` (`code:sub-spec-verify.md`). Names in a code diff are the job of
   the `review` skill.
 tools: Read, Glob, Grep, Bash, Write
 color: green

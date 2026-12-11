@@ -73,7 +73,7 @@ ADRs that bear on the task (`arch:ref-adr-format.md`).
 | Need | Invocation | Returns |
 |---|---|---|
 | Whether a diff breaks a rule, or gives a wrong result for some input | `/review <todo\|diff>` → one background `reviewrules` run (`review:ref-reviewrules.md` § Run it) | `report.md`: one `<verdict> <severity> <rule id>` line per rule and the findings under each FAIL. Exit 0 = green, 1 = a FAIL or a confirmed hypothesis, 2 = the run did not finish |
-| Whether a file that no TODO lists must change when a TODO lands | `code:sub-verify.md` § Phase 1b → one `Agent(subagent_type: "wm:hypothesis-checker")` per missed-change hypothesis, all in one message | `CONFIRMED \| REFUTED \| UNSURE` with quoted `file:line` evidence; a CONFIRMED verdict adds the TODO whose `## Files` must list the file |
+| Whether a file that no TODO lists must change when a TODO lands | `code:sub-spec-verify.md` § Phase 1b → one `Agent(subagent_type: "wm:hypothesis-checker")` per missed-change hypothesis, all in one message | `CONFIRMED \| REFUTED \| UNSURE` with quoted `file:line` evidence; a CONFIRMED verdict adds the TODO whose `## Files` must list the file |
 | Whether the change breaks a DRY, KISS, or SOLID check | `Agent(subagent_type: "good-design-verifier")` with `task:` and `diff:` lines, and an optional `report:` line | `VERDICT: PASS \| FAIL \| ERROR` with one row per slug and location |
 
 ## Feed the review its rules

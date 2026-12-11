@@ -3,9 +3,9 @@ name: hypothesis-checker
 harness-effort: "{medium}"
 description: >
   Answers one hypothesis about a diff or a spec — a yes/no question whose yes is a defect at one
-  file:line. `/code verify` raises the missed-change hypotheses of a spec. Reads only what the question needs: the lines, their callers, the types,
+  file:line. `/code spec-verify` raises the missed-change hypotheses of a spec. Reads only what the question needs: the lines, their callers, the types,
   the rule the question cites. Returns CONFIRMED | REFUTED | UNSURE with quoted evidence. Read-only —
-  writes no file, runs no build and no test. Spawned by `/code verify`, one per hypothesis, all
+  writes no file, runs no build and no test. Spawned by `/code spec-verify`, one per hypothesis, all
   in one message.
 color: blue
 tools: Read, Glob, Grep, Bash

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Run every countable `/code verify` Phase 0 check over one wm notes dir, in one call.
+"""Run every countable `/code spec-verify` Phase 0 check over one wm notes dir, in one call.
 
-`code:sub-verify.md` § Phase 0 lists the checks a spec must pass before the adversarial
+`code:sub-spec-verify.md` § Phase 0 lists the checks a spec must pass before the adversarial
 fan-out is worth paying for. Most of them are field inspection - a heading missing, a
 frontmatter key out of range, an increment number skipped, an Autotest level left empty in
 the test file.
@@ -58,10 +58,11 @@ AGENT_ORDER = [
 ]
 AGENT_OPTIONAL = {"Gotchas"}
 AGENT_BANNED = ("Changes", "Increments", "Surface")
-INCREMENT_KEYS = ("landed", "change", "extends", "surprises", "surface")
+INCREMENT_KEYS = ("landed", "change", "extends", "surprises")
 MAX_SUMMARY_SENTENCES = 3
 READER_CHECK = "> **Check:**"
-COMPONENT_LINE = re.compile(r"^\*`[^`]+`\*$")
+PACKAGE_LINE = re.compile(r"^\*`[^`]+`\*$")
+SYMBOL_GROUP = re.compile(r"^#### +(?:func|type) +(`[^`]+`)")
 MAX_SURPRISES = 7
 FILES_INCREMENTS = re.compile(r"\binc\s+(\d+\.\d+(?:\s*,\s*\d+\.\d+)*)")
 SPEC_BANNED = ["Design Decisions", "Open Questions", "Implementation Guidelines"]
@@ -525,9 +526,9 @@ def check_human(n, path, lines, pairs, f, checks):
             f.fail(row, label, f"depends_on names TODO-{ref}, which is not in the ledger", "fix the edge")
         if ref == n:
             f.fail(row, label, "depends_on names itself", "remove the edge")
-        elif stream_of(ref) == stream_of(n):
-            f.fail(checks["B16"], label, f"depends_on names TODO-{ref} of the same stream",
-                   "remove the edge: the stack order already puts an earlier TODO of a stream first")
+        elif stream_of(ref) == stream_of(n) and todo_order(ref) >= todo_order(n):
+            f.fail(checks["B16"], label, f"depends_on names TODO-{ref} of the same stream, which is not earlier in the stack",
+                   "move the symbol to an earlier TODO, or reorder the stack")
 
     row = checks["B4"]
     found = [t for _, t in headings(body)]
@@ -541,8 +542,8 @@ def check_human(n, path, lines, pairs, f, checks):
     for ref in TODO_REF.findall("\n".join(section(body, "Prerequisites"))):
         if ref not in pairs:
             f.fail(row, label, f"Prerequisites names TODO-{ref}, which is not in the ledger", "fix the From cell")
-        elif stream_of(ref) != stream_of(n) and ref not in TODO_REF.findall(fm.get("depends_on", "")):
-            f.fail(row, label, f"Prerequisites names TODO-{ref} of another stream, absent from depends_on",
+        elif ref not in TODO_REF.findall(fm.get("depends_on", "")):
+            f.fail(row, label, f"Prerequisites names TODO-{ref}, absent from depends_on",
                    "add the edge to depends_on")
         elif stream_of(ref) == stream_of(n) and todo_order(ref) >= todo_order(n):
             f.fail(row, label, f"Prerequisites names TODO-{ref}, which is not earlier in the stack",
@@ -663,24 +664,7 @@ def check_increments(label, body, f, checks):
 
     numbers, blocks = increment_blocks(body)
     for k, lines in blocks.items():
-        at = next((i for i, l in enumerate(lines)
-                   if (m := BULLET_KEY.match(l)) and m.group(1).strip().lower().startswith("surface")), None)
-        if at is None:
-            continue
-        value = BULLET_KEY.match(lines[at]).group(2).strip()
-        if value.lower().startswith("none"):
-            if not has_reason(value):
-                f.fail(row, f"{label} § increment {k}", "Surface `none` with no concrete reason",
-                       "`**Surface:** none — <reason>`")
-            continue
-        rest = [l for l in lines[at + 1:] if l.strip()]
-        fences = [l for l in rest if l.strip().startswith("```") and l.strip() != "```"]
-        if not rest or not rest[0].strip().startswith("```"):
-            f.fail(row, f"{label} § increment {k}", "**Surface** is not followed by a fenced block",
-                   "one ```diff, a plain contract block, or `none — <reason>`")
-        elif len([l for l in fences if l.strip().startswith("```diff")]) > 1:
-            f.fail(row, f"{label} § increment {k}", "more than one ```diff block",
-                   "one diff per increment — split the increment")
+        check_symbol_groups(lines, row, f"{label} § increment {k}", f)
 
     row = checks["B9"]
     if not numbers:
@@ -720,12 +704,51 @@ def check_increments(label, body, f, checks):
         check_surprises(lines, row, where, f)
 
 
+def check_symbol_groups(lines, row, where, f):
+    """One `#### func <name>` or `#### type <name>` group per changed symbol, each with its Surface."""
+    if any((m := BULLET_KEY.match(l)) and m.group(1).strip().lower().startswith("surface") for l in lines):
+        f.fail(row, where, "a **Surface** bullet",
+               "one `#### func <name>` or `#### type <name>` group per changed symbol, each with its diff")
+    groups = symbol_groups(lines)
+    if not groups:
+        f.fail(row, where, "no symbol group",
+               "one `#### func <name>` or `#### type <name>` group per changed symbol")
+    for name, group in groups.items():
+        group_where = f"{where} § {name}"
+        text = " ".join(l.strip() for l in group if l.strip())
+        diffs = [l for l in group if l.strip().startswith("```diff")]
+        fences = [l for l in group if l.strip().startswith("```")]
+        if len(diffs) > 1:
+            f.fail(row, group_where, "more than one ```diff block", "one diff per symbol")
+        if fences:
+            continue
+        none_at = text.lower().find("surface: none")
+        if none_at < 0:
+            f.fail(row, group_where, "no Surface",
+                   "one ```diff, a plain contract block, or `Surface: none — <reason>`")
+        elif not has_reason(text[none_at + len("surface: none"):]):
+            f.fail(row, group_where, "Surface `none` with no concrete reason", "`Surface: none — <reason>`")
+
+
+def symbol_groups(lines):
+    """Map each `#### func <name>` or `#### type <name>` heading of one increment to its lines."""
+    groups, current = {}, None
+    for line in lines:
+        m = SYMBOL_GROUP.match(line)
+        if m:
+            current = m.group(1).strip()
+            groups[current] = []
+        elif current is not None:
+            groups[current].append(line)
+    return groups
+
+
 def check_summary(lines, row, where, f):
-    """The italic component line under the heading, then a paragraph of one to three sentences, no code."""
+    """The italic package line under the heading, then a paragraph of one to three sentences, no code."""
     rest = [l for l in lines if l.strip()]
-    if not rest or not COMPONENT_LINE.match(rest[0].strip()):
-        f.fail(row, where, "no component line under the heading",
-               "the `## Components` row as italic code: *`pkg/auth.Handler`*")
+    if not rest or not PACKAGE_LINE.match(rest[0].strip()):
+        f.fail(row, where, "no package line under the heading",
+               "the package as italic code: *`pkg/auth`*")
     else:
         lines = lines[lines.index(rest[0]) + 1:]
     text = []
@@ -1019,7 +1042,7 @@ def run(notes, as_json=False, quiet=False):
         "E2": f.check("E2", "Manual test filled, or skipped with a concrete reason"),
         "B11": f.check("B11", "increment progress — `<done>/<total>`, total matches `## Increments`, done matches the Landed markers and fits status"),
         "B14": f.check("B14", "size — S/M/L, matching the file and increment counts"),
-        "B16": f.check("B16", "depends_on lists only cross-stream edges"),
+        "B16": f.check("B16", "a depends_on edge of the same stream points to an earlier TODO"),
     }
     for n in sorted(pairs, key=todo_order):
         human, agent = pairs[n].get("human"), pairs[n].get("agent")

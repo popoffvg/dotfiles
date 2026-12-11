@@ -11,7 +11,7 @@
 # It warns, it does not block. A pair is written over several calls, so a file counted
 # between two of them is over budget for a reason that the next write removes - blocking
 # there stops work that was already correct. The gate that fails on a real overrun is
-# `/code verify`, which counts the whole corpus at once (bin/budget-sweep.sh).
+# `/code spec-verify`, which counts the whole corpus at once (bin/budget-sweep.sh).
 set -euo pipefail
 
 INPUT=$(cat)
@@ -29,6 +29,6 @@ OVER=$(python3 "${CLAUDE_PLUGIN_ROOT}/bin/budget-check.py" "$FILE_PATH" 2>/dev/n
 ((RC == 1)) || exit 0
 
 jq -n --arg context "$(printf '%s\n\n%s' "$OVER" \
-  "A budget is not a style preference - it is the size at which a second deliverable becomes visible. Fix it before the pair is finished, and take the remedy the message names: split the ledger row, split the increment, or move the section to the other half of the pair. Do not compress the prose, drop a test level, shift content between the halves to fit a line count, or raise a budget. Ignore it only while the write that removes it is the next one you make - \`/code verify\` counts this file again and fails there.")" \
+  "A budget is not a style preference - it is the size at which a second deliverable becomes visible. Fix it before the pair is finished, and take the remedy the message names: split the ledger row, split the increment, or move the section to the other half of the pair. Do not compress the prose, drop a test level, shift content between the halves to fit a line count, or raise a budget. Ignore it only while the write that removes it is the next one you make - \`/code spec-verify\` counts this file again and fails there.")" \
   '{hookSpecificOutput: {hookEventName: "PostToolUse", additionalContext: $context}}'
 exit 0

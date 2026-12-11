@@ -11,7 +11,7 @@ Todoist holds the state of the work. `.notes/` holds the text of the work.
 | grill | open question note in `thoughts/` | One `decision` task per open question. Complete it when its thought note is settled. | `decision` tasks open |
 | the gate | spec `status: review` | Move the `SPEC:` task to `Spec review`. You read the spec. | `Spec review` |
 | `todo` | `TODO-N` `status: todo` | Step 4: one task per TODO. Write the task ID into the TODO human half. | Tasks in `Ready` |
-| `verify` | — | `td comment add` the verdict (READY or NEEDS REVISION) on the `SPEC:` task. NEEDS REVISION moves it back to `Spec`. READY completes it. | `Ready` or `Spec` |
+| `spec-verify` | — | `td comment add` the verdict (READY or NEEDS REVISION) on the `SPEC:` task. NEEDS REVISION moves it back to `Spec`. READY completes it. | `Ready` or `Spec` |
 | `impl` | `TODO-N` `status: impl` | `td task move id:<id> --section "In Progress"`. | `In Progress` |
 | review gates, PR | `status: verify` | Open the PR with the task URL in the body. Move the task to `In Review` and comment the PR URL on it. | `In Review` |
 | merge | `status: done` | The operator merges. When `gh pr view` shows the PR merged, run `td task complete id:<id>`. | Completed |

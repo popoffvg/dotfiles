@@ -13,7 +13,7 @@ parent project. `jj -R . log` is the history.
 
 Research with `/dive docs` when the code evidence is missing. Use `/code new` to settle the spec and decisions. Wait until the human accepts the spec and approves every live ADR. Use `/code todo` to write the TODO bodies.
 
-Require `/code verify` to pass before `/code impl TODO-N` or `/code auto`. Each TODO passes its tests and review checks before it becomes done. Integrate with `/code squash` only at the human's request.
+Require `/code spec-verify` to pass before `/code impl TODO-N` or `/code auto`. Each TODO passes its tests and review checks before it becomes done. Integrate with `/code squash` only at the human's request.
 
 ## Map
 

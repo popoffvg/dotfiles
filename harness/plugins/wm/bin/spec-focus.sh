@@ -94,7 +94,7 @@ review)
   elif ((total == 0)); then
     next="the spec is at the human gate. Do NOT author TODO bodies unprompted — the human runs \`/code todo\` when satisfied."
   elif [[ -n "$cur_state" ]]; then
-    next="TODO bodies exist. Audit the spec with \`/code verify\` before implementing, then \`/code impl\` for $(basename "${cur%.md}")."
+    next="TODO bodies exist. Audit the spec with \`/code spec-verify\` before implementing, then \`/code impl\` for $(basename "${cur%.md}")."
   fi
   ;;
 impl)

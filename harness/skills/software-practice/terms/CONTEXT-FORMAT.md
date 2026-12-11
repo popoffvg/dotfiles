@@ -42,7 +42,7 @@ Opaque token, TTL-bound, exchanged for a new pair on every refresh.
 > **Status** has three values. `new` — this spec coins the term and no code declares it yet.
 > `existing` — the code declares a **Code** identifier; the `impl` commit that lands the identifier
 > sets it. `retired` — the design dropped or replaced the concept. The naming gate judges the `new`
-> entries alone (`wm:code:sub-verify.md` § Phase 2).
+> entries alone (`wm:code:sub-spec-verify.md` § Phase 2).
 >
 > **Code** lists the identifiers the code spells the term with, so a reader who talks in code names
 > lands on the entry. `none` before the code exists.

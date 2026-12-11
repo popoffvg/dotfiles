@@ -28,6 +28,7 @@ never as a code edit.
 │       ├── AGENTS.md   # the pair convention — two files per row, read order, write rules (example: examples/todos-agents.md)
 │       └── TODO-S<s>-<n>.md + TODO-S<s>-<n>.agent.md + TODO-S<s>-<n>.test.md
 ├── .reviewrules/   # config.json — the ADR rules for reviewrules, written by `wm-constraints.py --reviewrules` before each review
+├── goldfish/       # TODO-N/round-<k>.md + resolve.md + corrections.md — the Goldfish review of one TODO draft (written by `todo` Step 5)
 └── review/         # <target>/report.md + reviewrules.json + reviewrules.log — one dir per judged target (written by the `review` run)
 ```
 
@@ -36,6 +37,7 @@ never as a code edit.
 - An ADR that stops being live — its last changelog line is `Superseded by [ADR-NNNN]` or `Deprecated:` — moves to `adr/archived/`. Never deleted; the `adr-archive.sh` hook performs the move (`ref-adr-format.md` § Location and archive).
 
 - **`review/`** holds one directory per judged target — `TODO-N`, `TODO-N/inc-<k>`, or a resolved range slug — with the `report.md`, `reviewrules.json`, and `reviewrules.log` of the last `reviewrules` run. Each run overwrites them. Owned by the `review` skill (`review:ref-reviewrules.md` § Report files); no other subcommand writes there.
+- **`goldfish/`** holds one directory per TODO row with the round files and `resolve.md` of its Goldfish review. Owned by `todo` (`sub-todo.md` Step 5 and Step 6); the layout is `code:ref-goldfish-review.md` § The report.
 
 - **`spec.md`** is read by humans + the audit — the **target picture** plus the **ledger** plus the **Plan**. No bodies, no checkboxes, no file paths.
 - **Decisions and open questions are not spec sections.** Every choice and every unresolved question is an ADR in `adr/`, and every fact sits in the research artifact that established it — `spec.md` has no `Design Decisions` and no `Open Questions` section, and the Plan carries no decision-trail table. One place per decision; `spec.md` says what the world will look like, `adr/` says why.
@@ -60,7 +62,7 @@ init (research)  →  review (spec + ledger)  →  impl
 ```
 
 - `init` — research; spec is a stub.
-- `review` — spec + ledger authored, under human review. `todo`, `verify`, `revise` run here.
+- `review` — spec + ledger authored, under human review. `todo`, `spec-verify`, `revise` run here.
 - `impl` — TODOs implemented, one commit per `### Commit` section. Any `revise` returns the spec `status` to `review`.
 
 Set by: `new` (`init → review`), `impl` (`review → impl`), `revise` (`→ review`).
@@ -288,8 +290,8 @@ git-spice stack in TODO order.
    **E2E** check that proves it through the real entry point. Which TODO lands the E2E test is a
    choice of this spec; the stream is not done until that test passes.
 3. Number the TODOs of a stream `TODO-S<s>-1`, `TODO-S<s>-2`, … in stack order, contiguous from 1.
-   The position is the order: `TODO-S<s>-<n>` builds on `TODO-S<s>-<n-1>` and needs no `depends_on`
-   for it.
+   The position is the order: `TODO-S<s>-<n>` builds on `TODO-S<s>-<n-1>`. The position does not
+   replace `depends_on`: a TODO lists every TODO whose code it needs, in this stream and in others.
 4. Create `<notes-dir>/stream-<s>-<slug>/todos/AGENTS.md` from `examples/todos-agents.md` for each
    new stream.
 
@@ -338,7 +340,7 @@ Done when every PR-level rule either shaped a row or is out of the scope of this
 The streams run in parallel; the TODOs of one stream run in stack order. Only a cross-stream edge
 holds a stream back:
 
-1. Compute the cross-stream edges: TODO-B depends on TODO-A of another stream if B's **Files** include a file A creates, B calls a symbol A introduces, or B's test cannot pass until A lands. Record each edge as `depends_on` in B's frontmatter. An edge to an earlier TODO of the same stream is implied by the position; never record it.
+1. Compute the cross-stream edges: TODO-B depends on TODO-A of another stream if B's **Files** include a file A creates, B calls a symbol A introduces, or B's test cannot pass until A lands. Record each edge as `depends_on` in B's frontmatter. Record an edge to an earlier TODO of the same stream the same way, by the same test: `depends_on` shows every dependency, and only the cross-stream ones go to the stream table.
 2. Write the stream table into `## Plan`: one row per stream with its TODOs in stack order and the TODOs of other streams it waits for.
 3. A stream that waits for another at its first TODO is often one scenario split in two. Check if the two streams merge.
 
@@ -354,13 +356,13 @@ detail. The user decides when the outcomes are right.
 
 ## Spec-Readiness Checklist
 
-The definition of READY. `verify` Phase 0 runs these; `new`/`revise` self-check against them.
+The definition of READY. `spec-verify` Phase 0 runs these; `new`/`revise` self-check against them.
 
 - [ ] `spec.md` opens with a `---` frontmatter block (`status`, `approve`, `where`, `branch`, `drives`); `approve` is one of `increment` / `todo` / `none` — never `inherit`, which is the TODO-level default (§ Approval); `where` is `in-place` or `worktree` (§ Where the work happens); no `Status`/phase-rules prose in the body
 - [ ] `## Plan` carries the target-picture summary (absent only while `status: init`)
 - [ ] `spec.md` body has Description, Goal, What we're NOT doing, the ledger, and the Plan — nothing else. No `Design Decisions`, no `Open Questions` section, no `Implementation Guidelines`, no decision-trail table
 - [ ] Implementation patterns sit in `PATTERNS.md` and every diagram sits in `CONCEPTS.md`; `spec.md` mentions `@PATTERNS.md` and `@CONCEPTS.md` and carries neither
-- [ ] `spec.md` is ≤ 200 lines — over budget → move detail to `adr/` or split the spec, never shrink the ledger. The `budget-check` hook warns on every write and `code:sub-verify.md` Phase 0 fails on it (`arch:sub-todo.md` § Budget)
+- [ ] `spec.md` is ≤ 200 lines — over budget → move detail to `adr/` or split the spec, never shrink the ledger. The `budget-check` hook warns on every write and `code:sub-spec-verify.md` Phase 0 fails on it (`arch:sub-todo.md` § Budget)
 - [ ] `GLOSSARY.md` exists (sibling), holds every domain term the spec, the TODOs, and the live ADRs use, and `bin/glossary-lint.py <notes-dir>` is clean
 - [ ] `AGENTS.md`, `RULES.md`, and `PATTERNS.md` exist in the notes dir; `RULES.md` carries the three answered knobs, no `<…>` placeholder left
 - [ ] Every rule is well formed: `~/.claude/scripts/wm-constraints.py <notes-dir>/adr --check` exits 0 (`ref-adr-format.md` § Frontmatter)
@@ -372,7 +374,7 @@ The definition of READY. `verify` Phase 0 runs these; `new`/`revise` self-check 
 - [ ] Every `Concretely` is a one-row **Today | After** table plus a **Done when** line, and names something that required opening the repo. A `Concretely` that paraphrases its own `Outcome` is not one
 - [ ] No bare symbol (`α`, `β`, `w_struct`, `top-k`) appears without its meaning in words at first use; no parameter is added without a `| Parameter | Default | What it moves |` row and a line on what was deliberately **not** added; a structural change carries a diagram in `CONCEPTS.md` naming what does **not** move (§ Write it for a reader who does not hold your context)
 - [ ] Every `todos/TODO-N.md` carries `increment: 0/<total>`, `<total>` = the count of its `## Increments` H3s (§ Progress) — `bin/spec-lint.py` check B11
-- [ ] `## Plan` carries the stream table; every stream of the ledger has one row, its TODOs in stack order; every `depends_on` points to a TODO of another stream (§ The stream table — the execution order)
+- [ ] `## Plan` carries the stream table; every stream of the ledger has one row, its TODOs in stack order; every cross-stream `depends_on` is in **Waits for**, and every same-stream `depends_on` points to an earlier TODO (§ The stream table — the execution order)
 - [ ] Every stream has a folder `stream-<s>-<slug>/todos/` with `AGENTS.md`, and each of its pairs sits there
 - [ ] Every outcome is a post-condition (what is true after), ≤ 25 words, no implementation nouns, GLOSSARY.md terms verbatim
 - [ ] No outcome hides two behind "and"; no two entries share an outcome

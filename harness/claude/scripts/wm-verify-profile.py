@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Profile the /code verify episodes inside one Claude Code transcript.
+"""Profile the /code spec-verify episodes inside one Claude Code transcript.
 
 An episode is one fan-out of `wm:spec-verifier` agents. It splits in two:
 

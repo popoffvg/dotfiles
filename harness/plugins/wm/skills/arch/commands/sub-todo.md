@@ -60,11 +60,12 @@ ledger settled, and the human has asked for TODOs. Otherwise stop and run `/code
 
 | Stage | Writes | Ends with |
 |---|---|---|
-| 1 — design | `TODO-N.md` (increments included, `increment: 0/<total>`), `TODO-N.test.md`, then the caller's `GLOSSARY.md` merge | the human gate (Step 5) |
+| 1 — design | `TODO-N.md` (increments included, `increment: 0/<total>`), `TODO-N.test.md`, then the caller's `GLOSSARY.md` merge | the Goldfish review (Step 5), then the human gate (Step 6) |
 | 2 — paths | `TODO-N.agent.md` | the pre-save checklist |
 
 **Where to start.** A row with no `TODO-N.md` starts at stage 1. A row with `TODO-N.md` and no
-`TODO-N.agent.md` is waiting at the gate: run Step 5 again before stage 2. Approval in an earlier
+`TODO-N.agent.md` is waiting at the gate. Run Step 5 for it first when `goldfish/TODO-N/resolve.md`
+is missing. Then run Step 6 again before stage 2. Approval in an earlier
 session does not count — no file records it. A row with all three files is past stage 2: change it
 under § Iteration. A row with `TODO-N.test.md` or `TODO-N.agent.md` but no `TODO-N.md` is
 broken: delete its files, then start it at stage 1.
@@ -136,7 +137,7 @@ Then run the three checks that are cross-stream by construction, and so belong t
   row that changes it first. Add the edge and its stream table cell, or move the change into the
   first stream; two stacks that both change one symbol conflict at merge.
 - **A fork's real `depends_on` is a cross-stream edge the stream table does not carry** → add it to
-  the stream's **Waits for** cell. An edge to an earlier row of the same stream is never recorded.
+  the stream's **Waits for** cell. An edge to an earlier row of the same stream stays in `depends_on` and stays out of **Waits for**.
 - **Two rows named one concept differently, or a row names a concept an entry already holds** →
   one term wins in `GLOSSARY.md`, the other becomes its Forbidden name, and the row that loses is
   edited to match before the next fan-out reads it.
@@ -158,26 +159,105 @@ A fork that dies, or returns nothing → re-spawn that stream from its first row
 caller never authors a row itself.
 
 **A single stream of one row is not a fan-out.** Re-authoring one row's files (§ Iteration), or a
-ledger holding one row, is written inline. The glossary merge and Step 5 still run.
+ledger holding one row, is written inline. The glossary merge, Step 5, and Step 6 still run.
 
-### Step 5 — the TODO gate (caller)
+### Step 5 — Goldfish review of the drafts (caller)
 
-Run this step when every row has its `TODO-N.md` and `TODO-N.test.md` and the glossary merge is
-done.
+Run this step for every row that § Where to start sends here, once its `TODO-N.md` and
+`TODO-N.test.md` exist and the glossary merge is done. The caller is the author. Read
+`code:ref-goldfish-review.md` in full first; it owns the loop. In this step `TODO-N` is the row id
+`TODO-S<s>-<n>`, `<review-dir>` is `<notes-dir>/goldfish/`, `<abs>` is the absolute `<notes-dir>`,
+and `<repo-root>` is the absolute root of the code repo. A stream is one `### Stream S<s>` group of
+the `spec.md` ledger whose rows this run reviews. Resolve {medium} through the harness effort
+ledger. The drafts skip `spec-lint.py`; `spec-verify` runs it after stage 2.
+
+| Lens | Count | Agent |
+|---|---|---|
+| `comprehension` | one per row | `general-purpose` at {medium} |
+| `critic` | one per stream | `wm:spec-verifier` |
+| `zoom-out` | one per run | `general-purpose` at {medium} |
+
+The input of a `comprehension` instance is its two files and the `GLOSSARY.md` entries the row
+names: a glossary `FIX` resets only the rows that name the entry.
+
+```
+Agent(subagent_type="general-purpose", prompt=
+  "[GOLDFISH comprehension TODO-S<s>-<n>] You are a new reader. Read only
+   <abs>/stream-<s>-<slug>/todos/TODO-S<s>-<n>.md, <abs>/stream-<s>-<slug>/todos/TODO-S<s>-<n>.test.md,
+   and <abs>/GLOSSARY.md. Write no file.
+   First, in your own words: what changes for the actor; each increment, before and after; how a
+   reader can tell the row is done. Cite the heading for each claim. A part you cannot paraphrase
+   is a blocker.
+   Then list each gap: the heading, the question the text leaves open, the severity
+   (blocker | major | nit), and the edit that answers it.
+   Rate by the main path — the human approves the draft, the implementer builds it. A case that
+   only a crash, a resume, a renumber, or a second run reaches is a nit. A term counts as a gap only when it
+   belongs to this project and neither file defines it.
+   End with one line per check: `none — <what you checked>` when it found nothing.")
+```
+
+```
+Agent(subagent_type="wm:spec-verifier", prompt=
+  "[GOLDFISH critic S<s>] Draft mode. Read only <abs>/spec.md, <abs>/GLOSSARY.md,
+   <abs>/PATTERNS.md, ~/.claude/rules/language.md, the rules `~/.claude/scripts/wm-constraints.py
+   <abs>/adr` prints, the source under <repo-root>, and these drafts: <every absolute TODO-N.md and
+   TODO-N.test.md path of the stream>.
+   Follow ${CLAUDE_PLUGIN_ROOT}/skills/code/commands/sub-spec-verify.md § Mission without the
+   missed-change hypothesis pass. From § What the script cannot judge, run: a body in an increment
+   diff, readable at one pass, over-statement, a `new` that a search refutes, scope discipline.
+   Also: an increment that leaves a design choice to the implementer is a blocker — § Implementation
+   decisions of ${CLAUDE_PLUGIN_ROOT}/skills/arch/commands/sub-todo.md.
+   Give each finding the heading, the severity (blocker | major | nit), the scenario that fails,
+   and the edit.
+   Rate by the main path — the human approves the draft, the implementer builds it. A case that
+   only a crash, a resume, a renumber, or a second run reaches is a nit. End with one line per check: `none — <what you checked>` when it found nothing.")
+```
+
+```
+Agent(subagent_type="general-purpose", prompt=
+  "[GOLDFISH zoom-out] Read only the Description and Goal of <abs>/spec.md and these drafts:
+   <every absolute TODO-N.md path this run reviews>. Write no file.
+   Hunt: a row that fixes a symptom of the Goal, not the Goal; two streams that build the same
+   thing.
+   <From round 2: Look at these headings: <list>. Hunt text there that a human reader does not
+   need.>
+   Give each finding the heading, the severity (blocker | major | nit), and the edit.
+   Rate by the main path — the human approves the draft, the implementer builds it. A case that
+   only a crash, a resume, a renumber, or a second run reaches is a nit. End with one
+   line per check: `none — <what you checked>` when it found nothing.")
+```
+
+After each round, the caller tags each finding (`code:ref-goldfish-review.md` § Resolve), applies
+each `FIX` to the `TODO-N.md`, `TODO-N.test.md`, or `GLOSSARY.md` it names, and writes the round
+files. A finding whose `FIX` would change the `spec.md` ledger is not applied: commit the notes and
+run `revise`, which leaves every reviewed row without a `resolve.md`. After `revise`, `todo` starts
+again at § Where to start.
+
+**Done when** every reviewed row has `goldfish/TODO-N/resolve.md` with its result, and the notes are
+committed (`code:ref-jj-notes.md` § Recording).
+
+### Step 6 — the TODO gate (caller)
+
+Run this step when every row waiting at the gate has its `goldfish/TODO-N/resolve.md`.
 
 1. Commit the notes (`code:ref-jj-notes.md` § Recording), so the human reads a fixed
    version.
-2. Hand the human the list to read: every `TODO-N.md` and `TODO-N.test.md`, and the `GLOSSARY.md`
-   entries this run added. The read order is § The verification chain.
+2. Hand the human the list to read. Start with the `goldfish/TODO-N/resolve.md` of each row: its
+   `Escalated` and `Open` findings need the human's knowledge, its `Contested` findings are the
+   author's own verdict, and its `Paraphrase` is what a fresh reader understood — the human compares
+   it with what they meant. Then every `TODO-N.md` and `TODO-N.test.md`, and the `GLOSSARY.md` entries this run
+   added. The read order is § The verification chain.
 3. Stop and ask for approval per row. Do not write an agent half in the same turn.
 4. A row the human corrects → the caller edits its human half and `GLOSSARY.md` in place
    (`Status` stays `new`), then asks again for that row and for every later row, in its stream or in a waiting
-   stream, that names a symbol the correction changed. A correction that changes the ledger → stop and run `revise`.
+   stream, that names a symbol the correction changed. Append each correction to that row's
+   `goldfish/TODO-N/corrections.md`. A human correction does not re-run
+   Step 5: the human wrote it, and `spec-verify` checks it after stage 2. A correction that changes the ledger → stop and run `revise`.
 
 **Done when** the human approved every row by name, or said "all approved". A row without approval
 stays at stage 1.
 
-### Step 6 — stage 2: the agent halves (caller)
+### Step 7 — stage 2: the agent halves (caller)
 
 Fan out the approved streams the same way as Step 2 and Step 4: one fork per stream, the rows in
 stack order. A stream starts only when every row in it is approved. A waiting stream starts after
@@ -197,7 +277,7 @@ Agent(subagent_type="fork", prompt=
 
 Then run the cross-stream check of Step 3 again over `## Files`: two streams that change one path
 with no `depends_on` between them → add the edge, or move the change. A fork that reports the approved design cannot be built → do not edit the human
-half yourself. Show the human the problem and go back to Step 5 for that row.
+half yourself. Show the human the problem and go back to Step 6 for that row.
 
 **Done when** every approved row has all three files, every increment has at least one `## Files`
 line, and the row passes the pre-save checklist.
@@ -261,7 +341,7 @@ rather than a row of its own — is `ref-write.md` § Merges that fall out of th
 > the count and the split to make. It also names a section written into the wrong file. Raising a
 > budget is never the fix, except for the human-approved required-flow exception in [Every new algorithm is drawn for the human](#every-new-algorithm-is-drawn-for-the-human).
 >
-> The count that **fails** is `code:sub-verify.md` Phase 0, over the finished corpus. Run that one by
+> The count that **fails** is `code:sub-spec-verify.md` Phase 0, over the finished corpus. Run that one by
 > hand: `<plugin>/bin/budget-sweep.sh <notes-dir>` (exit 1 = over budget), or one file with
 > `python3 <plugin>/bin/budget-check.py <file>`.
 
@@ -318,7 +398,7 @@ what goes inside them.
 | 3a | `Prerequisites` | H2 | only if the TODO uses a type, method, function, field, or interface implementation that another TODO creates — one row each: Symbol, Kind, From, Used by |
 | 4 | `Components` | H2 | always |
 | 5 | `Flow changes` | H2 | always — one H3 per running path the TODO changes, its steps as one ` ```python ` pseudocode block in run order, each changed line ending in its marker comment (`# +`, `# ~ was:`, …); or `none — <reason>` |
-| 6 | `Increments` | H2 | always — one `### <c>.<i>.` H3 per increment in apply order, each self-contained and in one component: a summary paragraph, Landed, Change, Extends, Surprises, and the **Surface** diff it lands; no file path. Each commit group ends with a `---` line and a `### Commit <c>` H3: Title, Body, Proves |
+| 6 | `Increments` | H2 | always — one `### <c>.<i>.` H3 per increment in apply order, each self-contained and in one package, named in italics under the heading: a summary paragraph, Landed, Change, Extends, Surprises, then one `#### func <name>` or `#### type <name>` group per changed symbol with its **Surface** diff; no file path. Each commit group ends with a `---` line and a `### Commit <c>` H3: Title, Body, Proves |
 | 7 | `Deviations` | H2 | never at `todo` — written by `impl` when a user correction contradicts a section above, removed by `revise` |
 | 8 | `**Tests:** [TODO-N.test.md](TODO-N.test.md)` | line | always — the link to the test file |
 | 9 | `**Agent:** [TODO-N.agent.md](TODO-N.agent.md)` | line | always — the last line |
@@ -370,21 +450,21 @@ chain → correct TODO.
 
 **Components and Increments are one pair, and the gate needs both.** Components without increments
 approves a list of names; increments without Components approve diffs with no stated reach. Read them
-together: every component is named by an increment, and every increment names one component.
+together: every component is a symbol group of an increment, and every increment names one package.
 
 **Two questions are checked later, not at the gate**, and both for the same reason — the gate is a
 design read, and these two are answerable only against code:
 
 - **The generated rules** — do the settled decisions actually bound this slice? The human *made* those
   decisions during the grill, so re-reading them here checks nothing; what matters is whether an
-  increment violates one, which `verify` audits against the generated rules and the `review` run
+  increment violates one, which `spec-verify` audits against the generated rules and the `review` run
   checks against the diff as `notes/ADR-NNNN/Pn` rules.
 - **Does the real code match each increment?** The gate approves each increment as a prediction. The
   human walks them again while they are applied, at the grain the `approve` key sets
   (`impl:sub-impl.md` step 5 and its § Approval), where each block is compared with its real diff.
 
-What `verify` checks before any of that — both sections' shape, and that neither sits in the wrong
-half: `code:sub-verify.md` § Phase 0 — static gate.
+What `spec-verify` checks before any of that — both sections' shape, and that neither sits in the wrong
+half: `code:sub-spec-verify.md` § Phase 0 — static gate.
 
 **The `trace` skill is not a link in the chain.** A reviewer who wants to argue with the Outcome, a
 Components split, an increment's diff, or an `E2E: none` runs it against that anchor and gets back
@@ -437,7 +517,7 @@ The human reviews `## Flow changes`, not the agent half. An algorithm that is no
 
 ## Iteration
 
-Edit in place, same `N` unless order changes — then renumber all three files together and update the ledger. An edit to an approved `TODO-N.md` sends the row back to Step 5, and stage 2 rewrites its agent half's `## Files` when the increments changed. A TODO already `status: done` → don't bump; make a new one.
+Edit in place, same `N` unless order changes — then renumber all three files together and update the ledger. An edit to an approved `TODO-N.md` that the human did not write deletes `goldfish/TODO-N/resolve.md` and sends the row back to Step 5; a human edit goes to `corrections.md` and back to Step 6, and stage 2 rewrites its agent half's `## Files` when the increments changed. A TODO already `status: done` → don't bump; make a new one.
 
 ## Pre-save checklist
 
@@ -449,7 +529,8 @@ own file against a rule already counted.
 
 ### The row
 
-- [ ] The human approved this row's `TODO-N.md` and `TODO-N.test.md` in this session (§ Execution, Step 5) before `TODO-N.agent.md` was written
+- [ ] `goldfish/TODO-N/resolve.md` exists, and the human saw its `Escalated`, `Open`, `Contested`, and `Paraphrase` sections at the gate
+- [ ] The human approved this row's `TODO-N.md` and `TODO-N.test.md` in this session (§ Execution, Step 6) before `TODO-N.agent.md` was written
 - [ ] Every `## New terms` row is an entry in `GLOSSARY.md` with `Status: new`, written before that approval
 - [ ] All three files exist for this `N`, `TODO-N.md` ending with its
       `**Tests:**` and `**Agent:**` links, and `TODO-N.agent.md` and `TODO-N.test.md` each
@@ -459,7 +540,7 @@ own file against a rule already counted.
 ### `TODO-N.md` — the human half
 
 - [ ] All `always` elements present and ordered; `New terms` present iff the TODO adds terms
-- [ ] **`Prerequisites`** present iff the TODO uses a symbol another TODO creates; each **From** of another stream is in `depends_on`, each **From** of this stream sits earlier in the stack, and the **Symbol** matches the creating TODO's Surface diff
+- [ ] **`Prerequisites`** present iff the TODO uses a symbol another TODO creates; each **From** is in `depends_on`, and each **From** of this stream also sits earlier in the stack, and the **Symbol** matches the creating TODO's Surface diff
 - [ ] **Each H2 of `TODO-N.md` and each Autotest level opens with its `> **Check:**` line**, copied from the example, plus at most one sentence naming this TODO's riskiest point in that section
 - [ ] **`size`** is the band both counts land in — the `## Files` paths and the increments — with the two numbers as the trailing comment, and an `L` the human agreed to before the pair was written
 - [ ] **`approve` is `inherit`** unless this TODO needs a depth of its own — and any other value carries, as a trailing comment, the reason it overrides the spec
@@ -470,8 +551,8 @@ own file against a rule already counted.
 - [ ] `## Components` draws one tree per package — each root a package path carrying `# OWNS`, each component a bare symbol with the `+` / `~` / `-` mark of `## Flow changes` in the first column and the comment `<brick> · <part> — <role>`, and exactly one `main`
 - [ ] **Each increment is self-contained for review**: its block alone says what changes, what will surprise the reader, and the exact new shape — no "as above", no "see increment <c>.<i>", and every symbol its summary names as new or changed is in its own diff
 - [ ] **No file path in any increment** (`arch:examples/todo.md` rule *Symbols, not paths*)
-- [ ] **Each increment names one Components component and changes that component only** — a caller in another component moves in its own `call-site migration` or `wiring` increment, right after the change that breaks it; ordered deepest-first; every component is named by at least one increment
-- [ ] Every increment carries **Landed:** `no`, a **Change** (one of the nine kinds in `impl:ref-change-types.md`), an **Extends** (the existing symbol it grows, or `new` with the symbols checked), a **Surprises** list, and a **Surface** — one ```diff, a plain contract block for a body-only deliverable, or `none — <reason>`
+- [ ] **Each increment names one package and changes that package only** — a caller in another package moves in its own `call-site migration` or `wiring` increment, right after the change that breaks it; ordered deepest-first; every Components component is a symbol group of at least one increment
+- [ ] Every increment carries **Landed:** `no`, a **Change** (one of the nine kinds in `impl:ref-change-types.md`), an **Extends** (the existing symbol it grows, or `new` with the symbols checked), a **Surprises** list, and one `#### func` or `#### type` group per changed symbol, each with a **Surface** — one ```diff, a plain contract block for a body-only deliverable, or `none — <reason>`
 - [ ] **Every `new` in an Extends bullet survived a search**: the symbols it names are the ones a reader would try first — the state machine, gateway, or table the repo already has for this subject — and every need `PATTERNS.md` § Need → use lists is met through its row
 - [ ] The frontmatter `type:` is the kind of the TODO's **main** work, and the increment **Change** spread agrees with it — every increment `wiring` under a `type: new behavior` TODO means one of the two is wrong
 - [ ] **Each summary is one to three sentences, no code** — what the increment brings; a change to existing behavior reads `Before, … Now, …`. "Implement the handler" is not a summary
@@ -513,4 +594,4 @@ own file against a rule already counted.
 
 ### The ledger
 
-- [ ] Matching ledger row exists in `spec.md` under its stream, the file sits in that stream's folder, and every `depends_on` entry is a TODO of another stream that the stream table lists under **Waits for**
+- [ ] Matching ledger row exists in `spec.md` under its stream, the file sits in that stream's folder, and every `depends_on` entry of another stream is listed under **Waits for** in the stream table, and every entry of this stream is an earlier row

@@ -1,7 +1,7 @@
 ---
 status: todo                # todo → impl → verify → done (blocked: dep unmet / verify DEVIATES). Machine: ref-write.md § Status
 type: new behavior          # the change kind — one of the nine in impl:ref-change-types.md, never a brick
-depends_on: []              # [TODO-S<s>-<n>, …] rows of other streams only; each must reach status: done first
+depends_on: []              # [TODO-S<s>-<n>, …] every row whose code this TODO needs, in this stream or another; each must reach status: done first
 risk: red                   # reach: changes the Refresh signature, every caller retests; flow: breaks main user flow step `POST /auth/refresh`; recovery: none, a user who fails refresh is logged out
 size: M                     # 5 files, 6 increments — the PR this TODO becomes
 approve: increment          # inherit | increment | todo | none — override the spec, with the reason: every caller of Refresh moves, so the human reads each step. ref-write.md § Approval
@@ -16,11 +16,11 @@ prs: []                     # PR links of this TODO — bin/todo-session.sh appe
 > § Approval, § Where the work happens, and § Progress; change-kind rules:
 > `impl:ref-change-types.md`.
 >
-> **`depends_on`** — `[]`, one entry, or several, each a row of **another stream** that must reach
-> `status: done` first. The previous row of this stream is implied by the position and is never
-> listed. Real edges only: a file this TODO cannot touch until M creates it, a symbol M introduces, a
+> **`depends_on`** — `[]`, one entry, or several, each a row that must reach `status: done` first:
+> a row of another stream, or an earlier row of this stream. The stack position does not replace an
+> edge: list the previous row of this stream when this TODO needs its code. Real edges only: a file this TODO cannot touch until M creates it, a symbol M introduces, a
 > test that cannot pass before M lands. "Feels later" is not an edge — a false one holds the whole
-> stream back, because this list fills the **Waits for** cell of the stream table.
+> stream back, because the cross-stream entries fill the **Waits for** cell of the stream table.
 >
 > **`risk`** — `red`, `yellow`, or `green`: the **worst** answer to three questions. No default:
 > choose one, and the comment gives the answer to each question, naming the consumers reach retests.
@@ -134,8 +134,8 @@ prs: []                     # PR links of this TODO — bin/todo-session.sh appe
 > - **Symbol** — the exact name as the creating TODO's Surface diff declares it. An interface
 >   implementation is written `<type> implements <interface>`.
 > - **Kind** — one of `type`, `interface`, `interface implementation`, `method`, `function`, `field`.
-> - **From** — the TODO whose increment lands the symbol. A TODO of another stream MUST be in
->   `depends_on`. A TODO of this stream MUST sit earlier in the stack.
+> - **From** — the TODO whose increment lands the symbol. The TODO MUST be in `depends_on`. A TODO
+>   of this stream MUST also sit earlier in the stack.
 > - **Used by** — the symbol of `## Components` that calls, embeds, or receives it.
 >
 > A symbol this TODO creates itself never goes here: its diff is in `## Increments`. A symbol the
@@ -210,7 +210,7 @@ def Refresh(body):
 
 ## Increments
 
-> **Check:** for each increment, read the summary, then **Surprises**. Agree or disagree with each surprise: these are the details you would otherwise find only in the code. Confirm that each diff stays in the one component under its heading. At each `### Commit` section, confirm that its title states one change.
+> **Check:** for each increment, read the summary, then **Surprises**. Agree or disagree with each surprise: these are the details you would otherwise find only in the code. Confirm that each diff stays in the one package under its heading. At each `### Commit` section, confirm that its title states one change.
 
 > Rules: `change-review` § Increments. What the wm flow adds:
 >
@@ -218,6 +218,10 @@ def Refresh(body):
 >   cause. The heading is `### <c>.<i>. <imperative title>`: `c` is the commit and `i` the
 >   increment in it, both 1-indexed, and `i` starts again at 1 in each commit. A `### Commit <c>`
 >   section closes each group.
+> - **One package per increment, one group per symbol.** The italic line under the heading names
+>   the package. Below the bullets, each function or type the increment changes gets a
+>   `#### func <name>` or `#### type <name>` group: one line on what it becomes, then its Surface
+>   diff, or `Surface: none — <reason>`.
 > - **A signature change and the increment that moves its callers land in the same commit.**
 > - **Sizes per commit:** at most 10 increments per commit and 4 commits.
 > - **Landed** — `yes` or `no`, the first bullet: whether this increment is in its commit. `todo`
@@ -241,7 +245,7 @@ def Refresh(body):
 
 ### 1.1. Add the request and pair types
 
-*`pkg/auth.Handler`*
+*`pkg/auth`*
 
 The handler gains a request type that carries one refresh token, and a pair type that carries a new access token and a new refresh token. Nothing reads them yet.
 
@@ -250,13 +254,22 @@ The handler gains a request type that carries one refresh token, and a pair type
 - **Extends:** new — checked `pkg/auth.LoginRequest` and `pkg/auth.Session`: neither carries a refresh token, and both are read by callers this TODO does not change
 - **Surprises:**
   - none — no code reads the two types until increment 1.2
-- **Surface:**
+
+#### type `RefreshRequest` — new
+
+Carries the one refresh token that a client sends.
 
 ```diff
 +type RefreshRequest struct {
 +	Token string `json:"token"`
 +}
-+
+```
+
+#### type `TokenPair` — new
+
+Carries a new access token and a new refresh token.
+
+```diff
 +type TokenPair struct {
 +	Access  string `json:"access"`
 +	Refresh string `json:"refresh"`
@@ -265,7 +278,7 @@ The handler gains a request type that carries one refresh token, and a pair type
 
 ### 1.2. Return a pair from the minter
 
-*`pkg/auth.TokenMinter`*
+*`pkg/auth`*
 
 Before, `mintTokens` signed one access token for a user id. Now it also signs a refresh token and returns both as one `TokenPair`.
 
@@ -275,7 +288,10 @@ Before, `mintTokens` signed one access token for a user id. Now it also signs a 
 - **Surprises:**
   - A signing error on either token fails the whole mint: no half pair is returned, and the error passes through unchanged.
   - `Handler.Login` and `Handler.Refresh` stop compiling until increment 1.3 moves them to the pair.
-- **Surface:**
+
+#### func `mintTokens`
+
+Signs a refresh token beside the access token and returns both.
 
 ```diff
 -func mintTokens(userID string) (string, error)
@@ -284,7 +300,7 @@ Before, `mintTokens` signed one access token for a user id. Now it also signs a 
 
 ### 1.3. Read the access token from the pair
 
-*`pkg/auth.Handler`*
+*`pkg/auth`*
 
 `Login` and `Refresh` call the new `mintTokens` and use `pair.Access` where they used the one token before. What each call returns to its client does not change.
 
@@ -293,7 +309,14 @@ Before, `mintTokens` signed one access token for a user id. Now it also signs a 
 - **Extends:** `pkg/auth.Handler.Login`, `pkg/auth.Handler.Refresh` — read the access token from the pair
 - **Surprises:**
   - `Refresh` keeps its old behavior here: increment 2.1 changes it.
-- **Surface:** none — no signature or field changes; only the two call sites change.
+
+#### func `Handler.Login`
+
+Reads the access token from `pair.Access`. Surface: none — the signature stays.
+
+#### func `Handler.Refresh`
+
+Reads the access token from `pair.Access`. Surface: none — the signature stays.
 
 
 ### Commit 1
@@ -333,7 +356,7 @@ The minter now signs both tokens and returns them as one pair. Login and refresh
 
 ### 2.1. Exchange the token in the handler
 
-*`pkg/auth.Handler`*
+*`pkg/auth`*
 
 Before, `Refresh` checked a refresh token and returned a new access token, and the old refresh token stayed valid. Now it takes a `RefreshRequest`, returns a new `TokenPair`, and deletes the old refresh token, so each token works once.
 
@@ -344,7 +367,10 @@ Before, `Refresh` checked a refresh token and returned a new access token, and t
   - A token that is already used answers 409, not 401: 409 tells the client a second refresh raced this one.
   - The old token is deleted before the new one is stored. A crash between the two steps logs the user out; it never leaves two valid tokens.
   - `cmd/api.Routes` stops compiling until increment 2.2 moves it to the new call.
-- **Surface:**
+
+#### func `Handler.Refresh`
+
+Takes a `RefreshRequest`, deletes the old refresh token, and returns a new `TokenPair`.
 
 ```diff
 -func Refresh(ctx context.Context, token string) (string, error)
@@ -353,7 +379,7 @@ Before, `Refresh` checked a refresh token and returned a new access token, and t
 
 ### 2.2. Route the refresh request to the new call
 
-*`cmd/api.Routes`*
+*`cmd/api`*
 
 Before, the `POST /auth/refresh` route passed the raw token string to `Refresh` and wrote back one access token. Now it decodes the body into a `RefreshRequest` and writes back the whole `TokenPair` as JSON.
 
@@ -363,7 +389,10 @@ Before, the `POST /auth/refresh` route passed the raw token string to `Refresh` 
 - **Surprises:**
   - A body that does not decode answers 400 before `Refresh` runs, so a malformed request never touches the store.
   - The response body changes from a bare string to an object: a client that reads the old shape breaks.
-- **Surface:** none — the route path and method stay; only the body shapes change, and increment 1.1 declares them.
+
+#### func `Routes`
+
+The refresh route decodes a `RefreshRequest` and writes back a `TokenPair`. Surface: none — the route path and method stay, and increment 1.1 declares the body types.
 
 ---
 
@@ -386,7 +415,7 @@ idle user on a normal day, and the stolen token stays usable until it expires.
 
 ### 3.1. Add the release check
 
-*`scripts.ReleaseCheck`*
+*`scripts`*
 
 A new script builds the release from clean, checks each asset against the manifest, and builds a second time to prove the cache works. It stops at the first failure and prints what failed.
 
@@ -397,7 +426,10 @@ A new script builds the release from clean, checks each asset against the manife
   - It refuses to run when `CI` is set, because the build step publishes from CI.
   - The second build must not touch the network; a refetch fails the check even when every asset is correct.
   - A variant with no licence notes fails, even when its assets match the manifest.
-- **Surface:** no diff — a script is a body. Contract:
+
+#### func `release-check` — new
+
+The script entry point. It has no diff, because a script is a body. Its contract:
 
 ```
 release-check          # no args, no flags

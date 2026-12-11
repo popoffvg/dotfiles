@@ -44,9 +44,9 @@ Component: `export.Writer` — real diff stays in it.
 > not compute, default, or store is `wiring`. Typed `new behavior`, it sends the human to read a
 > diff that decides nothing, and hides the change that does.
 >
-> **The table closes with the component line:** `Component: <the component under the
+> **The table closes with the package line:** `Package: <the package under the
 > increment's heading> — real diff stays in it.` It is required, and it is where the human learns the plan
-> held. When the real diff changed code of another component, say so instead — `— real diff also
+> held. When the real diff changed code of another package, say so instead — `— real diff also
 > changed `cli.Parse`` — which is the signal the plan is wrong
 > (`impl:sub-impl.md` step 5.3), not a line to quietly rewrite.
 

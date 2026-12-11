@@ -89,7 +89,7 @@ approved body from a smuggled one:
 
 That marker sits under the increment's diff. It is the only thing that makes a body legal,
 it names the symbol it covers, and it covers nothing else. Absent the marker, a body is a finding —
-`verify` reports it and the `budget-check` hook cannot see it, which is why the marker is explicit
+`spec-verify` reports it and the `budget-check` hook cannot see it, which is why the marker is explicit
 rather than inferred. Never add the marker on your own judgment: the human asks, or there is no body.
 
 **The test: could the implementer type this from the sketch?** If yes, the sketch is enough and the
@@ -105,7 +105,7 @@ whether the text becomes a file in the repo or gets typed at a prompt.
 
 **When the whole deliverable is a body** — a check script, a migration, a test file, a generated
 query — the file has no surface at all. The increment that builds it carries its contract as a plain
-fenced block under **Surface** (how it is invoked, what it takes, what it exits with, what it
+fenced block in the `#### func <entry point>` group (how it is invoked, what it takes, what it exits with, what it
 prints), plus a summary naming the checks in order and a **Surprises** list carrying **the
 edge cases**: the state that must not be reached, the second run that must not refetch, the env var
 that must be unset, the count that must match.

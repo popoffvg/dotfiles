@@ -48,7 +48,7 @@ Checked, by file kind. Every TODO file sits in `stream-<s>-<slug>/todos/`:
 
 Not checked here: whether a diff carries a BODY rather than a surface (a shell script, a
 function body, a fixture - `arch:ref-todo-sections.md` § A diff carries the surface, not a body).
-That is a judgment, not a count; it is graded by `wm:evals/` and audited by `/code verify`.
+That is a judgment, not a count; it is graded by `wm:evals/` and audited by `/code spec-verify`.
 This script counts only what is countable, so every message it prints is a real overrun.
 
 Every message names the remedy the skill states, which is always to split or to move -

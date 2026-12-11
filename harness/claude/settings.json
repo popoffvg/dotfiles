@@ -5,7 +5,6 @@
     "PROMPT_RISK_LOG_DIR": "~/.claude/harness-dev/reads",
     "SHELL": "/opt/nanobrew/prefix/bin/bash"
   },
-  "model": "opus",
   "permissions": {
     "allow": [
       "Bash(ssh openclaw *)",
@@ -203,6 +202,15 @@
         ]
       },
       {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 $HOME/.claude/hooks/require-bg.py"
+          }
+        ]
+      },
+      {
         "matcher": "AskUserQuestion",
         "hooks": [
           {
@@ -367,7 +375,8 @@
     "dollar-skills@local-plugins": true,
     "modern-web-guidance@googlechrome": true,
     "pm-discover@pm-skills": true,
-    "pm-develop@pm-skills": true
+    "pm-develop@pm-skills": true,
+    "session-status@claude-session-report": true
   },
   "extraKnownMarketplaces": {
     "googlechrome": {
@@ -451,6 +460,12 @@
         "repo": "popoffvg/compact-ask"
       },
       "autoUpdate": true
+    },
+    "claude-session-report": {
+      "source": {
+        "source": "github",
+        "repo": "popoffvg/claude-session-report"
+      }
     }
   },
   "sandbox": {
@@ -493,7 +508,7 @@
   "effortLevel": "medium",
   "modelSettings": {
     "claude-opus-5-5": {
-      "effortLevel": "low"
+      "effortLevel": "medium"
     },
     "claude-sonnet-5": {
       "effortLevel": "high"

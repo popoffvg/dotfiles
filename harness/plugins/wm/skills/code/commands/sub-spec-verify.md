@@ -1,4 +1,4 @@
-# code — verify (the audit)
+# code — spec-verify (the audit)
 
 Run a Goldfish audit before implementation. Use `wm:GLOSSARY.md`, `arch:ref-write.md`, and `arch:sub-todo.md` for vocabulary, readiness, and TODO elements.
 
@@ -6,11 +6,9 @@ Obeys the shared subcommand rules — see `ref-subcommand-rules.md`.
 
 ## Execution
 
-Resolve the absolute `<notes-dir>` and reviewer instruction paths. Use the host's fresh-context subagent mode for every reviewer. In Codex, use `fork_turns: "none"` or `fork_context: false`, according to the tool schema. In Claude, use a new `Agent` invocation. Give each reviewer its role, rubric, and evidence paths. Keep the existing role permissions.
+Resolve the absolute `<notes-dir>` and reviewer instruction paths. Start every reviewer as a Goldfish: `code:ref-goldfish-review.md` § Isolation, rules 1, 2, and 5. The phases below keep their own order, their report paths, and the hypotheses that Phase 1 hands to Phase 1b. Give each reviewer its role, rubric, and evidence paths. Keep the existing role permissions.
 
-Exclude the parent transcript, private drafting rationale, and prior reviewer verdicts. Use the assigned evidence for all project context. Keep session history and memory out of the review.
-
-If the host cannot start isolated reviewers or a required review returns no result, name the reviewer and the reason in chat. Stop before you write `spec-verify.md` or change the spec status. Use the Phase 1b rule for a hypothesis checker that returns no verdict.
+A reviewer that still returns no result after one retry → name the reviewer and the reason in chat. Stop before you write `spec-verify.md` or change the spec status. Use the Phase 1b rule for a hypothesis checker that returns no verdict.
 
 ### Phase 0 — static gate (one call, no agent)
 
@@ -46,7 +44,7 @@ Per-TODO:
 Agent(subagent_type="wm:spec-verifier", prompt=
   "[VERIFY TODO-N] Hunt contradictions / missing-parts / edge-cases in the <notes-dir>/stream-<s>-<slug>/todos/TODO-N.md
    + TODO-N.agent.md pair and TODO-N.test.md. Use those files, the rules `~/.claude/scripts/wm-constraints.py
-   <notes-dir>/adr` prints, and the evidence the rubric calls for. Follow ${CLAUDE_PLUGIN_ROOT}/skills/code/commands/sub-verify.md
+   <notes-dir>/adr` prints, and the evidence the rubric calls for. Follow ${CLAUDE_PLUGIN_ROOT}/skills/code/commands/sub-spec-verify.md
    § Mission and § What the script cannot judge — the countable checks already ran, so report none of them.
    Run the claim pass first, then the missed-change pass. Return the claim table, the hypothesis
    table, and your findings.")
@@ -58,7 +56,7 @@ Agent(subagent_type="wm:spec-verifier", prompt=
   "[VERIFY CROSS] Read <notes-dir>/spec.md, the live ADRs in adr/, and every TODO's row, Outcome,
    Depends on, Files, and the signatures in its increment diffs.
    Run the claim pass over the whole set — pairwise, not per-TODO. Report every collision plus
-   Depends-on cycles. Follow ${CLAUDE_PLUGIN_ROOT}/skills/code/commands/sub-verify.md § Mission.
+   Depends-on cycles. Follow ${CLAUDE_PLUGIN_ROOT}/skills/code/commands/sub-spec-verify.md § Mission.
    Return the claim table with your findings.")
 ```
 

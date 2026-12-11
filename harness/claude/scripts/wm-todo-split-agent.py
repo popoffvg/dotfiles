@@ -27,7 +27,7 @@ What this does NOT do: turn the increments into prose. A pre-split `## Changes` 
 while an increment says only what to do. This script moves the section; a human or a `todo`
 re-author has to hoist the surface out of those diffs and replace each with a **Do:** bullet.
 The `budget-check` hook will block the migrated agent half until that happens - by design,
-since a silent pass would leave the diff in the wrong half. Run `/code verify` after, which
+since a silent pass would leave the diff in the wrong half. Run `/code spec-verify` after, which
 also catches the bodies a pre-split diff often pasted.
 
 usage: wm-todo-split-agent.py <stream-<s>-<slug>/todos/TODO-S<s>-<n>.md> [more...] [--dry-run]

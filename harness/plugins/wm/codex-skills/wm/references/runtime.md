@@ -3,7 +3,7 @@
 1. **Resolve context.** Set `WM_ROOT` to this installed plugin's root. Read [INDEX](../../../INDEX.md),
    [GLOSSARY](../../../GLOSSARY.md), and relevant [TOOLS](../../../TOOLS.md) rows. Resolve `wm:` at that root,
    `<skill>:` under `skills/<skill>/`, and `@` pointers relative to their containing file.
-   A router's `sub:verify.md` shorthand names `commands/sub-verify.md`; use its existing
+   A router's `sub:spec-verify.md` shorthand names `commands/sub-spec-verify.md`; use its existing
    `sub-<operation>.md` file when the literal command filename is absent. Resolve every
    `bin/...` invocation against `WM_ROOT`, retaining the checkout as the working directory.
    Run shell helpers with `CLAUDE_PLUGIN_ROOT="$WM_ROOT"` in their environment; Codex does

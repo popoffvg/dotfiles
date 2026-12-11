@@ -2,7 +2,7 @@
 # Count every spec artifact in one notes dir against its budgets, in one call.
 #
 # budget-check.py takes one file. The write-time hook has one file to give it and only
-# warns; the `verify` gate has a whole corpus and must fail on any overrun. This is that
+# warns; the `spec-verify` gate has a whole corpus and must fail on any overrun. This is that
 # second caller: spec.md and the three files of every ledger row.
 #
 # usage: budget-sweep.sh <notes-dir>

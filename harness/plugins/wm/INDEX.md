@@ -14,7 +14,7 @@ spec — `/code review` stays as an alias so the flow still reads end to end.
 | `code` | `/code <subcommand>` | **Routes.** Holds the subcommand table, the pipeline, and the shared taxonomy — nothing else. |
 | `arch` | no | **Designs.** The spec corpus and the component taxonomy, before any code exists. |
 | `impl` | no | **Writes source.** Every operation that changes source files or git history. |
-| `review` | `/review <mode>` | **Judges how source is built** — one `reviewrules` run over the rules of the repo, the `wm` rule dir, and the ADR Properties, plus the correctness hypotheses. Never whether it is the right thing; that is `code:sub-verify.md` and the `verifier` agent. Writes nothing but its reports. `/code review` is an alias for it. |
+| `review` | `/review <mode>` | **Judges how source is built** — one `reviewrules` run over the rules of the repo, the `wm` rule dir, and the ADR Properties, plus the correctness hypotheses. Never whether it is the right thing; that is `code:sub-spec-verify.md` and the `verifier` agent. Writes nothing but its reports. `/code review` is an alias for it. |
 | `teach` | no | **Teaches.** Builds and measures the human's understanding of the code. |
 
 Split by the kind of work, not by pipeline stage: a reader who knows the kind of work knows the skill.
@@ -45,7 +45,8 @@ Four files at the plugin root, shared by all five skills.
 | `SKILL.md` | The subcommand table (each row → the file that owns that procedure) and the pipeline. |
 | `references/ref-subcommand-rules.md` | The rules every subcommand obeys, in any of the five skills — obey `RULES.md`, archive superseded ADRs, logging, commits, glossary currency, source read-only, confirm destructive git. |
 | `references/ref-jj-notes.md` | The notes-dir jj history. |
-| `commands/sub-verify.md` | `verify` — the adversarial read-only spec audit. READY / NEEDS REVISION. |
+| `references/ref-goldfish-review.md` | The Goldfish review loop — reviewer isolation, a failed reviewer, severity, the four resolve tags, rounds and convergence, and the `resolve.md` report. Run by `todo` Step 5; `spec-verify` uses its isolation rules. |
+| `commands/sub-spec-verify.md` | `spec-verify` — the adversarial read-only spec audit. READY / NEEDS REVISION. |
 | `commands/sub-code-map.md` | `code-map` — the single-panel planned-architecture HTML, via `/dive explain`. |
 | `commands/sub-diff.md` | `diff` — before/after architecture panels and signatures-as-diffs, as one HTML page. |
 
@@ -128,7 +129,7 @@ Independent of the `/code` flow, each with its own entry point.
 | `trace` | no | **Why an artifact is the way it is.** Spawns one `tracer` subagent that searches `adr/` from the artifact's own words and returns at most 8 chain rows plus a verdict — `live`, `superseded`, `unrecorded`. It replaces stored origin links: no file under `todos/` carries one. Loaded by `impl:sub-fix.md` and `arch:sub-revise.md`. |
 | `commit-message` | no | **The commit message contract** — the subject line and the three body parts: cause, goal, decision. Loaded by name before every commit written by `impl`, `auto`, `fix`, or `squash`. |
 | `searchable-names` | no | **Choosing the name while the code is written** — one term per concept, the 2–4 word public name, one concept per file, the domain concept in a type, the whole string literal. Naming and module home for every piece; `arch:ref-bricks.md` adds only the metric and the structure. Loaded from `~/.claude/AGENTS.md`, which keeps the comment prose. |
-| `pedant` | no | **Attacking the names a finished diff already declares** — rejects the ones that read unclearly. The contract the `name-critic` agent reads when `/code verify` judges the names a spec mints. |
+| `pedant` | no | **Attacking the names a finished diff already declares** — rejects the ones that read unclearly. The contract the `name-critic` agent reads when `/code spec-verify` judges the names a spec mints. |
 | `mutation` | no | **Finding the unit and table tests a diff can delete** — one behavior-changing edit at a time to the code they call; a candidate that kills no mutant, or only what E2E or a kept test kills, is marked for deletion. E2E tests are the reference, never judged. At most two `mutation-tester` agents; every mutant lands in a sandbox copy. Runs on request; it is not part of `/review`. |
 | `red-green-refactor` | no | The failing-test-first cycle a bug fix follows. Loaded by `impl:sub-impl.md`. |
 | `impl-background` | no | **`/code impl` for one TODO under `approve: none`, in a background fork** — the calling session stays free. Turns every question `impl:sub-impl.md` asks the user into a line in the report. Loaded by the `code` router's `impl` row. |
