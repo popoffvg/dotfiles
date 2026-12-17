@@ -58,6 +58,22 @@
     "hide": "on_success",
   },
   {
+    "label": "Go Docs: current package, changes since tag or commit",
+    "command": "bash",
+    "args": ["~/.config/zed/scripts/godoc-diff-task.sh", "package"],
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "hide": "on_success",
+  },
+  {
+    "label": "Go Docs: whole module, changes since tag or commit",
+    "command": "bash",
+    "args": ["~/.config/zed/scripts/godoc-diff-task.sh", "module"],
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "hide": "on_success",
+  },
+  {
     "label": "Go to file:line[:col]",
     "command": "bash",
     "args": [

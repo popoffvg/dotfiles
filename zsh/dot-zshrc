@@ -1,11 +1,3 @@
-# Lig is installed by nanobrew; GUI terminals may start with only the system PATH.
-export PATH="/opt/nanobrew/prefix/bin:$PATH"
-
-# >>> lig pre >>>
-if [[ -z ${ZSH_EXECUTION_STRING:-} ]]; then
-  eval "$(lig init zsh pre)"
-fi
-# <<< lig pre <<<
 # Package manager prefix (nanobrew or homebrew)
 if [[ -d /opt/nanobrew/prefix/bin ]]; then
   export BREW_PREFIX=/opt/nanobrew/prefix
@@ -56,6 +48,10 @@ zinit snippet OMZP::eza                      # eza aliases + completions
 # dropped: OMZL::async_prompt (starship owns the prompt), OMZP::direnv (hooked in .zshrc_aliases)
 
 eval "$(mise activate)"
+# Claude Code runs each Bash tool call in a fresh shell; atuin there adds startup cost and records every agent command.
+if [[ -z "$CLAUDECODE" ]]; then
+  eval "$(atuin init zsh --disable-up-arrow)"
+fi
 eval "$(sg completions zsh)"
 
 # Use Apple clang for CGO (nanobrew LLVM lacks macOS SDK sysroot)
@@ -123,8 +119,7 @@ compdef _git git
 compdef g=git
 zstyle ':completion:*:git-checkout:*' sort false
 
-# fzf-tab after every completer (gcloud). It provides shell
-# completion when Lig's popup is closed.
+# fzf-tab after every completer (gcloud).
 _fzf_tab=
 for _fzf_tab_prefix in ${BREW_PREFIX:-} /opt/homebrew /opt/nanobrew/prefix; do
   [[ -r "$_fzf_tab_prefix/opt/fzf-tab/share/fzf-tab/fzf-tab.zsh" ]] && {
@@ -145,7 +140,7 @@ if (( ${+widgets[fzf-tab-complete]} )); then
   bindkey '^[[B' fzf-tab-complete
   bindkey '^[OB' fzf-tab-complete
 else
-  # Down opens completion; Ctrl+R opens Lig history.
+  # Down opens completion; Ctrl+R opens atuin history.
   bindkey '^[[B' expand-or-complete
   bindkey '^[OB' expand-or-complete
 fi
@@ -173,11 +168,7 @@ if (( ${+functions[_yazi_jump]} )); then
 fi
 
 
-# >>> lig post >>>
-eval "$(lig init zsh post)"
-# <<< lig post <<<
-
-# Load Deja once, after Lig, to prevent a cycle between their line-init hooks.
+# Load Deja once: a second load makes its line-init hook call itself.
 export DEJA_CYCLE_KEY=
 if (( ! ${+functions[_deja_line_init]} )); then
   if [[ -r "$HOME/.local/share/deja/init.zsh" ]]; then

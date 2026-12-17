@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{.Module}} since {{.Ref}}</title>
+<style>
+  :root { color-scheme: light dark; --added: #1a7f37; --changed: #bc4c00; --doc: #0969da; --removed: #cf222e; --muted: #6e7781; --code-bg: rgba(127,127,127,.12); }
+  body { font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 0; display: grid; grid-template-columns: 280px 1fr; }
+  nav { position: sticky; top: 0; height: 100vh; overflow: auto; padding: 16px; border-right: 1px solid var(--code-bg); font-size: 13px; box-sizing: border-box; }
+  nav a { display: block; text-decoration: none; color: inherit; padding: 1px 0; word-break: break-all; }
+  main { padding: 16px 32px 64px; max-width: 980px; }
+  header { border-bottom: 1px solid var(--code-bg); padding-bottom: 12px; margin-bottom: 16px; }
+  h2 { margin-top: 40px; border-bottom: 1px solid var(--code-bg); }
+  h3 { margin: 24px 0 4px; font-size: 14px; text-transform: uppercase; color: var(--muted); }
+  pre { background: var(--code-bg); padding: 8px 12px; border-radius: 6px; overflow-x: auto; font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .symbol { border-left: 4px solid transparent; padding-left: 12px; margin: 12px 0; }
+  .symbol.added { border-color: var(--added); }
+  .symbol.changed { border-color: var(--changed); }
+  .symbol.doc { border-color: var(--doc); }
+  .symbol.removed { border-color: var(--removed); opacity: .8; }
+  .type-children { margin-left: 24px; }
+  .badge { display: inline-block; font: 600 11px/1 ui-monospace, monospace; padding: 3px 6px; border-radius: 10px; color: #fff; vertical-align: middle; margin-left: 6px; }
+  .badge.added { background: var(--added); }
+  .badge.changed { background: var(--changed); }
+  .badge.doc { background: var(--doc); }
+  .badge.removed { background: var(--removed); }
+  .badge.same { display: none; }
+  .key { font: 600 14px ui-monospace, monospace; }
+  main details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+  .changes-only .symbol.same, .changes-only .package.same, .changes-only nav .unchanged { display: none; }
+  .tree { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+  .tree summary { cursor: pointer; list-style: none; padding: 1px 0; white-space: nowrap; }
+  .tree summary::before { content: "▸ "; color: var(--muted); }
+  .tree details[open] > summary::before { content: "▾ "; }
+  .tree .children { margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--code-bg); }
+  .tree .leaf { padding: 1px 0 1px 14px; white-space: nowrap; }
+  .tree a, .tree .folder { display: inline; }
+  .tree .folder { color: var(--muted); }
+  .tree .badge { font-size: 10px; padding: 2px 5px; }
+  .tree .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--changed); margin-left: 6px; vertical-align: middle; }
+  .changes-list li { font-family: ui-monospace, monospace; font-size: 13px; }
+  .muted { color: var(--muted); }
+  pre.diff span { display: block; }
+  pre.diff .add { background: rgba(26,127,55,.18); }
+  pre.diff .delete { background: rgba(207,34,46,.18); text-decoration: line-through; text-decoration-color: rgba(207,34,46,.5); }
+</style>
+</head>
+<body>
+<nav>
+  <label><input type="checkbox" id="changes-only"> Changes only</label>
+  <p class="muted">since <b>{{.Ref}}</b></p>
+  <div class="tree">{{template "navnode" .NavTree}}</div>
+</nav>
+
+{{define "navlabel"}}{{if .ID}}<a href="{{anchorLink .ID}}">{{.Name}}</a><span class="badge {{.Status}}">{{.Status}}</span>{{else}}<span class="folder">{{.Name}}</span>{{if .HasChanges}}<span class="dot" title="changes below"></span>{{end}}{{end}}{{end}}
+
+{{define "navnode"}}
+{{if .Children}}<details open class="node {{if not .HasChanges}}unchanged{{end}}"><summary>{{template "navlabel" .}}</summary>
+  <div class="children">{{range .Children}}{{template "navnode" .}}{{end}}</div>
+</details>
+{{else}}<div class="node leaf {{if not .HasChanges}}unchanged{{end}}">{{template "navlabel" .}}</div>{{end}}
+{{end}}
+<main>
+<header>
+  <h1>{{.Module}}</h1>
+  <div>Compared with <b>{{.Ref}}</b> <span class="muted">({{.Commit}})</span>:
+    <span class="badge added">added {{.Count.Added}}</span>
+    <span class="badge changed">changed {{.Count.Changed}}</span>
+    <span class="badge doc">doc {{.Count.Doc}}</span>
+    <span class="badge removed">removed {{.Count.Removed}}</span>
+  </div>
+  {{with .RemovedPackages}}<p>Removed packages: {{range .}}<code>{{.}}</code> {{end}}</p>{{end}}
+</header>
+
+{{define "diff"}}<pre class="diff">{{range .}}<span class="{{.Op}}">{{if eq .Op "add"}}+ {{else if eq .Op "delete"}}- {{else}}  {{end}}{{.Text}}</span>{{end}}</pre>{{end}}
+
+{{define "symbol"}}
+<div class="symbol {{.Status}}" id="{{.ID}}">
+  <span class="key">{{.Key}}</span> <span class="muted">{{.Kind}}</span><span class="badge {{.Status}}">{{.Status}}</span>
+  {{with .AddedNames}}<span class="muted">new names: {{range .}}<code>{{.}}</code> {{end}}</span>{{end}}
+  {{if .DeclDiff}}{{template "diff" .DeclDiff}}{{else}}<pre>{{.Decl}}</pre>{{end}}
+  {{.DocHTML}}
+  {{with .DocDiff}}<details open><summary>doc diff</summary>{{template "diff" .}}</details>{{end}}
+</div>
+{{end}}
+
+{{range .Packages}}
+<section class="package {{.Status}}" id="{{.ID}}">
+  <h2>package {{.Name}}<span class="badge {{.Status}}">{{.Status}}</span></h2>
+  <p class="muted"><code>import "{{.Path}}"</code></p>
+  {{.DocHTML}}
+  {{with .Changes}}
+  <h3>Changes</h3>
+  <ul class="changes-list">{{range .}}<li><a href="{{anchorLink .ID}}">{{.Key}}</a><span class="badge {{.Status}}">{{.Status}}</span></li>{{end}}</ul>
+  {{end}}
+  {{with .Consts}}<h3>Constants</h3>{{range .}}{{template "symbol" .}}{{end}}{{end}}
+  {{with .Vars}}<h3>Variables</h3>{{range .}}{{template "symbol" .}}{{end}}{{end}}
+  {{with .Funcs}}<h3>Functions</h3>{{range .}}{{template "symbol" .}}{{end}}{{end}}
+  {{with .Types}}<h3>Types</h3>{{range .}}
+    {{template "symbol" .}}
+    <div class="type-children">
+      {{range .Consts}}{{template "symbol" .}}{{end}}
+      {{range .Vars}}{{template "symbol" .}}{{end}}
+      {{range .Funcs}}{{template "symbol" .}}{{end}}
+      {{range .Methods}}{{template "symbol" .}}{{end}}
+    </div>
+  {{end}}{{end}}
+  {{with .Removed}}<h3>Removed</h3>{{range .}}{{template "symbol" .}}{{end}}{{end}}
+</section>
+{{end}}
+</main>
+<script>
+  const box = document.getElementById("changes-only");
+  const apply = () => document.body.classList.toggle("changes-only", box.checked);
+  box.checked = localStorage.getItem("godoc-diff.changes-only") === "1";
+  box.addEventListener("change", () => { localStorage.setItem("godoc-diff.changes-only", box.checked ? "1" : "0"); apply(); });
+  apply();
+</script>
+</body>
+</html>

@@ -109,7 +109,10 @@ class InvocationTests(unittest.TestCase):
                     self.assertIn(tier, ledger)
                 self.assertNotRegex(ledger, rb'haiku|sonnet|opus|gpt-\d|composer')
             self.assertEqual(installation.files[home / '.claude/CLAUDE.md'][0], b'@AGENTS.md\n')
-            self.assertIn(b'@rules/quint.md', installation.files[home / '.claude/AGENTS.md'][0])
+            agents = installation.files[home / '.claude/AGENTS.md'][0]
+            self.assertNotIn(b'@rules/quint.md', agents)
+            self.assertIn(b'`quint-model` skill', agents)
+            self.assertIn(home / '.claude/skills/quint-model/SKILL.md', installation.files)
             plugin_root = home / '.claude/harness/plugins'
             self.assertIn(plugin_root / 'wm/AGENTS.md', installation.files)
             self.assertFalse(any(path.name == 'CLAUDE.md' and path.is_relative_to(plugin_root)

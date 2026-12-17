@@ -10,7 +10,6 @@ All code is yours.
 @rules/long-commands.md
 @rules/scripts.md
 @rules/open-file.md
-@rules/quint.md
 
 # Showing and answering
 
@@ -27,6 +26,10 @@ The minimal changes is not a goal, goal is a simple maintainable codebase that f
 
 - Before you write or change code, load the `readable-code` skill. It holds the rules for file order, control flow, signatures, error text, and test shape.
 - The personal `reviewrules` set checks the same rules under the same slugs.
+
+# Quint models
+
+- Before you create, write, change, or review a Quint model or a `.qnt` file, load the `quint-model` skill.
 
 # Push
 

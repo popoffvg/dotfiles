@@ -1,6 +1,9 @@
-# Quint models
+---
+name: quint-model
+description: Rules for a Quint model - keep it small and in one file, shape the state as named collections, mark entry points, comment `step`, and check that the model can fail. Use when you create, write, change, or review a Quint model or a `.qnt` file, when you plan one, and when the user says "quint", "model check", "invariant", or "quint run".
+---
 
-<when="writing, changing, or reviewing a Quint model">
+# Quint models
 
 ## Keep each model small
 
@@ -133,5 +136,3 @@ A model checks only the states that its shape allows. An abstraction that makes 
 5. **Size the sample budget on a known violation.** `quint run` samples, so an `ok` holds only for its budget. Raise `--max-samples` until every expected violation of step 4 shows, and keep that budget for the `ok` rows. Write the budget next to each result. Example: 20,000 samples of 25 steps missed a 9-step race that 200,000 samples of 15 steps found. A rare race needs fewer `--max-steps` and more samples.
 6. **Add a witness for each dangerous state.** Pass it to `quint run --witnesses`, which prints the share of traces that reach it. Example: "a ready dump holds a task in progress". At 0%, the runs never explored the case: raise `--max-steps` or fix the guard that blocks it.
 7. **Test the invariants blind.** An invariant written after you know a gap tests the fix and does not find the gap. Copy the model, and remove one fix and its invariant. First confirm that the copy fails an invariant you wrote in step 2. Then give only the copy to a fresh agent, with the task "find a state the real system can reach that breaks safety". If the agent does not find the gap, your invariants are too weak: go back to step 2.
-
-</when>

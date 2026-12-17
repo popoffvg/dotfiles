@@ -8,7 +8,7 @@
     nb: "{{ nanobrew_executable.stdout }}"
     brew_packages:
       # shell
-      - name: kevengoncalves/tap/lig
+      - name: atuin
       - name: Giammarco-Ferranti/deja/deja
       - name: zsh-completions
       - name: zsh-syntax-highlighting
@@ -132,6 +132,7 @@
       - .mise.toml
       - cspell.json
     config_symlinks:
+      - atuin
       - nvim
       - ghostty
       - direnv
@@ -388,19 +389,6 @@
     - name: Install Herdr App Power Tools
       ansible.builtin.import_tasks: herdr_powertools.yaml
       tags: herdr
-
-    - name: Ensure the lig app support dir exists
-      ansible.builtin.file:
-        path: "{{ ansible_env.HOME }}/Library/Application Support/lig"
-        state: directory
-        mode: "0755"
-
-    - name: Symlink lig config
-      ansible.builtin.file:
-        src: "{{ dotfiles_dir }}/.config/lig/config.toml"
-        dest: "{{ ansible_env.HOME }}/Library/Application Support/lig/config.toml"
-        state: link
-        force: true
 
     # --- Git scripts ---
     - name: Find git scripts

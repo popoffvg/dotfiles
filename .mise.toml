@@ -47,6 +47,18 @@ description = "Test the wm TODO graph TUI"
 dir = "{{config_root}}/harness/apps/wm-graph"
 run = "go test ./... -count=1"
 
+[tasks."harness:godoc-diff:build"]
+description = "Build the Go doc diff page writer → ~/.local/bin/godoc-diff"
+dir = "{{config_root}}/harness/apps/godoc-diff"
+sources = ["**/*.go", "*.tmpl"]
+outputs = ["{{env.HOME}}/.local/bin/godoc-diff"]
+run = "go build -o $HOME/.local/bin/godoc-diff ."
+
+[tasks."harness:godoc-diff:test"]
+description = "Test the Go doc diff page writer"
+dir = "{{config_root}}/harness/apps/godoc-diff"
+run = "go test ./... -count=1"
+
 [tasks."harness:wm-board:build"]
 description = "Build the wm TODO board CLI → ~/.local/bin/wm-board"
 dir = "{{config_root}}/harness/apps/wm-board"

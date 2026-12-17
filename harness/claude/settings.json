@@ -1,4 +1,5 @@
 {
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "env": {
     "ENABLE_LSP_TOOL": "1",
     "HARNESS_DEV_PASTE_NUDGE": "1",
@@ -147,6 +148,16 @@
           {
             "type": "command",
             "command": "$HOME/.claude/hooks/verify-commit-contents.sh"
+          }
+        ]
+      },
+      {
+        "matcher": "Read|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 $HOME/.claude/hooks/read-budget.py",
+            "timeout": 10
           }
         ]
       },
