@@ -7,6 +7,7 @@ domain, and a generator hunts the counterexample.
 **In:** one function, or two the caller says should agree. **Out:** one big case per property,
 plus the generator in the test source. **Done when** every row of § The catalog has been either
 asserted or rejected on the evidence rule, and every rejection is named in **Not covered**.
+A property over a sequence of commands that change stored state belongs to the `stateful-property-tests` skill.
 
 **A property is not always available, and saying so is a valid outcome.** Code with no algebraic
 shape gets example tests. Before concluding there is none, run § Expose a property that is buried

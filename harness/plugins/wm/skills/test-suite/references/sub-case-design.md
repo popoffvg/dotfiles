@@ -235,6 +235,7 @@ first generator.
 | Critical calculation | all of them |
 | Talks to an external component | state combination |
 | Stateful operation with side effects | state combination |
+| Stored state that several commands change, in any order | property-based over random command sequences — the `stateful-property-tests` skill |
 | Consistency invariant read by a guard, enforced by callers, patched once already | mutator and write-site coverage |
 | Serializer, codec, parser, or migration | property-based — round trip, does not crash |
 | Refactor or rewrite with the old code still runnable | property-based — oracle |

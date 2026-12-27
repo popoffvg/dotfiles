@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | Assertions | `github.com/stretchr/testify` | `require` for a step the test cannot go on without, `assert` for the checks after it. No `suite` package: a table test and `t.Cleanup` cover it. A test MUST NOT call `t.Fatal`, `t.Fatalf`, `t.Error`, or `t.Errorf`: write `require.NoError(t, err)`, not `if err != nil { t.Fatal(err) }`. |
 | Test data | `github.com/brianvoe/gofakeit/v7` | Build values from a seeded `*gofakeit.Faker`. Log the seed, so a failure replays. |
+| Random command sequences | `pgregory.net/rapid` | Follow [stateful-property-tests](../../stateful-property-tests/SKILL.md). Draw every input from rapid, not from gofakeit. A test that also runs the real adapter is an adapter test. |
 | DB fixtures | `github.com/go-testfixtures/testfixtures/v3` | YAML files, one per table, under `testdata/fixtures/`. Load before each test that reads the DB. |
 | Real dependencies | `github.com/testcontainers/testcontainers-go` and its modules (`modules/postgres`) | One container per test package, started in `TestMain`. |
 | Time | `testing/synctest` (Go 1.25 and later) | Code reads `time.Now`, `time.Sleep`, and timers directly; no `Clock` interface. A test that moves time runs inside `synctest.Test` and calls `time.Sleep`; the bubble's clock jumps when every goroutine blocks. Stop every goroutine the test started before the bubble ends. |
