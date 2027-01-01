@@ -111,7 +111,7 @@
     },
     {
       "id": "good-design-solid",
-      "rule": "Run the checks of the tables under `## The rules` in ~/.claude/skills/good-design-solid/SKILL.md on the diff, and apply the exemption under each table. FAIL on name-false-for-a-need, field-for-one-kind, field-meaning-changed, edit-to-add-a-kind, cross-cutting-flag, refused-method, type-check-at-caller, unused-interface-method, or interface-beside-implementation. Report each finding with its slug, the file:line, the evidence, and one edit that fixes it. Keep a finding only when its evidence is a file:line, a count, or a quote of the task; drop a finding that rests on taste. A search that finds nothing is evidence only when the same search finds a known symbol in the repo. For a markdown doc, check only its code blocks and the types and flows it adds or changes.",
+      "rule": "Run the checks of the tables under `## The rules` in ~/.claude/skills/good-design-solid/SKILL.md on the diff, and apply the exemption under each table. FAIL on name-false-for-a-need, field-for-one-kind, field-meaning-changed, edit-to-add-a-kind, cross-cutting-flag, refused-method, type-check-at-caller, unused-interface-method, interface-beside-implementation, dependency-in-a-call, dependency-made-inside, or dependency-in-data. Report each finding with its slug, the file:line, the evidence, and one edit that fixes it. Keep a finding only when its evidence is a file:line, a count, or a quote of the task; drop a finding that rests on taste. A search that finds nothing is evidence only when the same search finds a known symbol in the repo. For a markdown doc, check only its code blocks and the types and flows it adds or changes.",
       "severity": "medium",
       "profile": "medium"
     },

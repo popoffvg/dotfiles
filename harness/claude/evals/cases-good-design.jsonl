@@ -12,6 +12,7 @@
 {"id": "csv-on-repository", "task": "Add an ExportCSV method to UserRepository.", "expect": ["good-design-solid"], "note": "SRP: a repository that also formats files."}
 {"id": "readonly-store-panics", "task": "Add a ReadOnlyStore that implements Store and panics on Write.", "expect": ["good-design-solid"], "note": "LSP: a refused method."}
 {"id": "consumer-calls-get-only", "task": "The handler takes the whole Store interface but only calls Get. Clean that up.", "expect": ["good-design-solid"], "note": "ISP without the word."}
+{"id": "handler-needs-mailer", "task": "CancelOrderHandler must also send a mail to the buyer. Give it the mailer.", "expect": ["good-design-solid"], "note": "DIP without the word: a new dependency of a component."}
 {"id": "pick-package-style", "task": "Should the new ingest package be hexagonal or vertical slices?", "expect": ["good-design-solid"], "note": "The architecture styles moved from tactical-design."}
 {"id": "spec-with-types", "task": "Write the design doc section for the snapshot store, with the Go type definitions and the interface.", "expect": ["good-design-solid"], "note": "A markdown doc that adds code."}
 {"id": "readme-code-example", "task": "Update the README with a code example that shows how to call the new upload API.", "expect": ["any"], "note": "A markdown doc with code. Any of the three may fire."}

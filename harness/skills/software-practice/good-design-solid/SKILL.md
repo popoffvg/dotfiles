@@ -1,12 +1,12 @@
 ---
 name: good-design-solid
-description: This skill should be used when writing or changing code, or a markdown spec, plan, or design doc that adds or changes code, and the change adds or extends a type, class, struct, interface, record, method, field, kind or type branch, or constructor — or picks the architecture of a package (vertical slice, hexagonal ports and adapters, DDD bounded contexts). Also when the user says "SOLID", "single responsibility", "open/closed", "Liskov", "interface segregation", "does this abstraction fit", or "this type does too much".
+description: This skill should be used when writing or changing code, or a markdown spec, plan, or design doc that adds or changes code, and the change adds or extends a type, class, struct, interface, record, method, field, kind or type branch, or constructor — or gives a service, command handler, repository, or client something it depends on — or picks the architecture of a package (vertical slice, hexagonal ports and adapters, DDD bounded contexts). Also when the user says "SOLID", "single responsibility", "open/closed", "Liskov", "interface segregation", "dependency injection", "does this abstraction fit", or "this type does too much".
 user-invocable: false
 ---
 
 # good-design-solid
 
-These rules say how responsibilities split between types. The skill uses four of the five SOLID rules: SRP, OCP, LSP, and ISP. This skill owns the types, the interfaces, the fields, and the package style of a change. `good-design-dry` owns "does this exist already". `good-design-kiss` owns "is this part needed now".
+These rules say how responsibilities split between types. This skill owns the types, the interfaces, the fields, and the package style of a change. `good-design-dry` owns "does this exist already". `good-design-kiss` owns "is this part needed now".
 
 ## Steps
 
@@ -37,6 +37,8 @@ OCP applies only when the change designs a new type. This case is rare. For each
 | `edit-to-add-a-kind` | For each new type with a named extension, write the edit that adds the next kind. | The edit changes a `switch`, an `if`, or a field inside the new type, and does not add an instance or a wrapper. |
 | `cross-cutting-flag` | Search the diff for a new flag or parameter that turns on logging, retry, a metric, or a check. | The step is a flag inside a type, not a wrapper, and two or more types need it. |
 
+The OCP checks are `n/a` for a type that exists, and for a new type with no named extension.
+
 ### LSP: every implementation keeps the contract
 
 Each implementation of an interface accepts every input that the contract accepts, and gives every result that the contract promises. A caller never checks which implementation it holds.
@@ -55,4 +57,25 @@ A consumer takes the interface that exists. Declare a smaller interface in the p
 | `unused-interface-method` | For each interface that a function takes, list the methods the function calls. | A method that the consumer must not call, or two consumers that need different method sets and share one interface. |
 | `interface-beside-implementation` | Find the package of each new interface. | It sits with its one implementation, not with its consumer. |
 
-The OCP checks are `n/a` for a type that exists, and for a new type with no named extension.
+### DIP: a component holds its dependencies
+
+A component is a type that does work with the help of others: a service, a command handler, a repository, a client. Its constructor takes every dependency (store, clock, logger, client), and private fields hold them. A method call then carries only the data of that one request. The entry point (`main` or one `New` for the app) builds each component once and passes it on. The field can be a concrete type, because `good-design-kiss` owns whether an interface is needed.
+
+Commands, entities, and values are data, not components. A command names what to do, and its handler holds what the work needs:
+
+```go
+// wrong: every caller must have the store and the clock
+func (c TakePayment) Run(s Store, now time.Time) error
+
+// right: the handler holds them, the command is data
+func NewTakePaymentHandler(s Store, clock Clock) *TakePaymentHandler
+func (h *TakePaymentHandler) Handle(c TakePayment) error
+```
+
+| Slug | Check | Evidence of a breach |
+|---|---|---|
+| `dependency-in-a-call` | Read the parameters of each new or changed component method. | A store, clock, logger, or client is a parameter of the method, not of the constructor. |
+| `dependency-made-inside` | Search each new or changed component for globals, singletons, and constructors of other components. | The component gets a dependency by itself, so its constructor does not show it. |
+| `dependency-in-data` | Read the fields of each new or changed command, entity, and value. | A field holds a store, clock, logger, or client. |
+
+A per-call value is not a breach: `context.Context`, an open transaction, or the time that a handler reads from its clock and passes to a pure domain function. A breach that exists in the code around the change is not a breach of the change.
