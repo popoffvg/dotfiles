@@ -40,6 +40,14 @@ Every edit to an ADR bumps `updated` and appends a line to its closing `## Chang
 Before proposing a technology, integration pattern, or boundary change, read both directories — a rejected alternative is often already recorded there.
 ```
 
+### Check your work
+
+Point at `TEST_STRATEGY.md`, give the gate command, and say that the user, not the agent, marks work as done.
+
+### Keep the files true
+
+The table from `references/project-files.md` of the `repo-settings` skill, filled in for this repo.
+
 ### Conventions
 
 Only the rules the code does not state: the ubiquitous language of this domain, the layering rule, the commit convention, the test command that must pass before a commit. Each as one line. A convention a linter already enforces does not belong here.

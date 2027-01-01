@@ -51,7 +51,11 @@ probe() {
   local got=silent
   [ -n "$err" ] && got=reminder
 
-  if [ "$got" = "$expect" ] && [ "$rc" -eq 0 ]; then
+  # Claude Code shows the reminder only with exit code 2.
+  local want_rc=0
+  [ "$expect" = reminder ] && want_rc=2
+
+  if [ "$got" = "$expect" ] && [ "$rc" -eq "$want_rc" ]; then
     printf 'PASS  %-28s %s\n' "$label" "$got"
     [ "$got" = reminder ] && printf '%s\n' "$err" | sed 's/^/        > /'
   else
