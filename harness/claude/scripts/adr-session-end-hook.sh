@@ -3,8 +3,8 @@
 # recorded no ADR, remind the operator to run the `adr` skill.
 #
 # SessionEnd cannot block and its stdout reaches nobody — only stderr is shown to
-# the user (https://code.claude.com/docs/en/hooks). So this hook writes to stderr
-# and returns 0.
+# the user, and only with exit code 2 (https://code.claude.com/docs/en/hooks). So
+# this hook writes to stderr and returns 2 when it has something to say.
 #
 # Install: copy to <repo>/.claude/hooks/adr-session-end.sh and register in
 # .claude/settings.json under hooks.SessionEnd.
@@ -66,4 +66,4 @@ skill — it reads the session transcript and drafts $next in docs/adr/.
 Transcript: $transcript
 Turn this off for the repo: rm .claude/adr-reminder.on
 EOF
-exit 0
+exit 2
